@@ -237,6 +237,17 @@ nav.tabs .badge { position: absolute; top: 4px; right: calc(50% - 20px); width: 
 .timer.over { background: var(--good); color: #fff; animation: pulse .7s ease-in-out 4; }
 @keyframes pulse { 0%, 100% { transform: translateX(-50%) scale(1); } 50% { transform: translateX(-50%) scale(1.07); } }
 .linkbtn { background: none; border: 0; padding: 2px 0; min-height: 32px; color: var(--accent); font-weight: 600; font-size: 14px; cursor: pointer; align-self: flex-start; text-decoration: underline; text-underline-offset: 3px; }
+.rinput { width: 100%; max-width: 96px; height: 34px; text-align: center; font-family: inherit; font-size: 16px; font-weight: 500; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font-variant-numeric: tabular-nums; padding: 0 2px; }
+.rinput::placeholder { color: var(--muted); opacity: .75; font-size: 13px; font-weight: 500; }
+.rinput.bad { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 8%, var(--surface)); }
+.repsrow { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+.repsrow .rinput { width: 42px; padding: 0; }
+.repsrow .lbl, .sets .lbl { min-width: 46px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-right: 2px; }
+.rlbl { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-top: -3px; }
+.wdays { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.wday { height: 42px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-weight: 600; cursor: pointer; }
+.wday[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
 .psets { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; }
 .pset { display: flex; flex-direction: column; align-items: center; gap: 6px; background: var(--surface-2); border-radius: 12px; padding: 8px 6px 10px; }
 .plbl { font-size: 11.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
@@ -508,6 +519,8 @@ const fmtNum = v => (v == null || Number.isNaN(v)) ? '—' : nf.format(v);
 const unitLabel = u => u === 's' ? 's' : u === 'reps' ? 'reps' : 'kg';
 const fmtCarga = (v, u) => v == null ? '—' : `${nf.format(v)} ${unitLabel(u)}`;
 const fmtSets = arr => arr.map(v => v == null ? '–' : nf.format(v)).join(' / ');
+const fmtReps = arr => arr.map(v => v == null ? '–' : String(v)).join(' / ');
+function parseReps(v) { const t = String(v == null ? '' : v).trim(); if (!t) return null; return /^\d{1,3}$/.test(t) ? +t : NaN; }
 function parseNum(s) {
   if (s == null) return null;
   let t = String(s).trim().replace(/\s/g, '');
@@ -618,6 +631,22 @@ function lastOf(exId, excludeId) {
   }
   return null;
 }
+function lastRepsOf(exId, excludeId) {
+  const ss = sortedSessions();
+  for (let i = ss.length - 1; i >= 0; i--) {
+    const s = ss[i]; if (s.id === excludeId) continue;
+    const it = s.itens && s.itens[exId];
+    if (it && Array.isArray(it.reps) && it.reps.some(v => v != null)) return { reps: it.reps, data: s.data };
+  }
+  return null;
+}
+function repsPlaceholder(e, lr, i) {
+  if (lr && lr.reps[i - 1] != null) return String(lr.reps[i - 1]);
+  const r = String(e.reps || '').trim().replace(/[–—]/g, '-');
+  const partes = r.split('/').map(x => x.trim());
+  if (partes.length > 1 && partes.every(x => /^\d{1,3}$/.test(x))) return partes[Math.min(i - 1, partes.length - 1)];
+  return /^\d{1,3}(-\d{1,3})?$/.test(r) ? r : '';
+}
 const lastSessionOf = tid => { const ss = sortedSessions().filter(s => s.treino === tid); return ss[ss.length - 1] || null; };
 function suggested() {
   const ids = state.plan.treinos.map(t => t.id);
@@ -629,7 +658,7 @@ function suggested() {
 function seriesOf(exId) {
   return sortedSessions()
     .filter(s => s.itens && s.itens[exId] && s.itens[exId].carga != null)
-    .map(s => ({ data: s.data, v: s.itens[exId].carga, feitas: s.itens[exId].feitas || 0, total: s.itens[exId].total || 0, cargas: Array.isArray(s.itens[exId].cargas) ? s.itens[exId].cargas : null, obs: s.itens[exId].obs || '', sid: s.id }));
+    .map(s => ({ data: s.data, v: s.itens[exId].carga, feitas: s.itens[exId].feitas || 0, total: s.itens[exId].total || 0, cargas: Array.isArray(s.itens[exId].cargas) ? s.itens[exId].cargas : null, reps: Array.isArray(s.itens[exId].reps) ? s.itens[exId].reps : null, obs: s.itens[exId].obs || '', sid: s.id }));
 }
 function statsOf(pts) {
   if (!pts.length) return null;
@@ -782,7 +811,11 @@ function exCard(e, d) {
   const it = d.itens[e.id] || { carga: '', feitas: 0, obs: '' };
   const l = lastOf(e.id, d.sid);
   const n = nSeries(e), f = it.feitas || 0, u = unitLabel(e.unidade), id = esc(e.id);
-  const lastTxt = l ? `última: <b>${esc(l.cargas ? fmtSets(l.cargas) + ' ' + u : fmtCarga(l.carga, e.unidade))}</b><br>em ${esc(fmtDM(l.data))}` : 'primeiro registro';
+  const lr = lastRepsOf(e.id, d.sid);
+  const lrTxt = lr && (!l || lr.data === l.data) ? ` · ${fmtReps(lr.reps)} reps` : '';
+  const lastTxt = l ? `última: <b>${esc((l.cargas ? fmtSets(l.cargas) + ' ' + u : fmtCarga(l.carga, e.unidade)) + lrTxt)}</b><br>em ${esc(fmtDM(l.data))}` : lr ? `última: <b>${esc(fmtReps(lr.reps))} reps</b><br>em ${esc(fmtDM(lr.data))}` : 'primeiro registro';
+  const rv = i => { const v = (it.reps || [])[i - 1]; return v == null ? '' : v; };
+  const rIn = (i, cls) => `<input class="rinput${cls || ''}${Number.isNaN(parseReps(rv(i))) ? ' bad' : ''}" id="r-${id}-${i}" data-ex="${id}" data-f="rp" data-i="${i}" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${esc(rv(i))}" placeholder="${esc(repsPlaceholder(e, lr, i))}" aria-label="Repetições feitas na série ${i} de ${esc(e.nome)}">`;
   let body;
   if (it.porSerie && n) {
     let cols = '';
@@ -790,9 +823,10 @@ function exCard(e, d) {
       const v = (it.cargas || [])[i - 1], val = v == null ? '' : v;
       cols += `<div class="pset"><label class="plbl" for="c-${id}-${i}">Série ${i}</label>
         <input class="cinput sm${Number.isNaN(parseNum(val)) ? ' bad' : ''}" id="c-${id}-${i}" data-ex="${id}" data-f="cs" data-i="${i}" inputmode="decimal" autocomplete="off" value="${esc(val)}" placeholder="${esc(setPlaceholder(it, l, i))}" aria-label="Carga da série ${i} de ${esc(e.nome)} em ${u}">
+        ${rIn(i)}<span class="rlbl">reps</span>
         <button type="button" class="setdot" data-action="set" data-ex="${id}" data-i="${i}" aria-pressed="${i <= f}" aria-label="Marcar série ${i} como feita">${i}</button></div>`;
     }
-    body = `<div class="row between pnote"><span>Carga de cada série, em ${u}</span><span class="lastnote" style="margin:0">${lastTxt}</span></div><div class="psets">${cols}</div>`;
+    body = `<div class="row between pnote"><span>Carga (${u}) e repetições de cada série</span><span class="lastnote" style="margin:0">${lastTxt}</span></div><div class="psets">${cols}</div>`;
   } else {
     let dots = '';
     for (let i = 1; i <= n; i++) dots += `<button type="button" class="setdot" data-action="set" data-ex="${id}" data-i="${i}" aria-pressed="${i <= f}" aria-label="Série ${i}">${i}</button>`;
@@ -804,7 +838,8 @@ function exCard(e, d) {
       <span class="unit">${u}</span>
       <span class="lastnote">${lastTxt}</span>
     </div>
-    ${n ? `<div class="sets"><span class="lbl">Séries</span>${dots}</div>` : ''}`;
+    ${n ? `<div class="sets"><span class="lbl">Séries</span>${dots}</div>
+    <div class="repsrow"><span class="lbl">Reps</span>${Array.from({ length: n }, (_, k) => rIn(k + 1)).join('')}</div>` : ''}`;
   }
   return `<article class="excard${n && f >= n ? ' done' : ''}">
     <div class="exhead"><span class="ord">${esc(e.ordem)}</span><div class="grow"><div class="exname">${esc(e.nome)}</div><div class="presc">${esc(presc(e))}</div></div><button type="button" class="vidbtn${hasVideo(e) ? ' has' : ''}" data-action="video" data-ex="${id}" aria-label="Vídeo de execução: ${esc(e.nome)}">${PLAY} Vídeo</button></div>
@@ -895,7 +930,7 @@ function viewHistorico() {
         ${ids.length ? `<div class="tscroll"><table class="t"><thead><tr><th>Exercício</th><th class="n">Carga</th><th class="n">Séries</th></tr></thead><tbody>${ids.map(id => {
           const it = s.itens[id], fx = findEx(id);
           const nome = fx ? fx.e.nome : ((s.nomes && s.nomes[id]) || 'Exercício removido');
-          return `<tr><td>${esc(nome)}${prs.has(s.id + '|' + id) ? '<span class="pill">Recorde</span>' : ''}${it.obs ? `<div class="obs">${esc(it.obs)}</div>` : ''}</td><td class="n">${esc(fmtCarga(it.carga, fx ? fx.e.unidade : 'kg'))}${Array.isArray(it.cargas) ? `<div class="obs">${esc(fmtSets(it.cargas))}</div>` : ''}</td><td class="n">${it.feitas || 0}/${it.total || Math.max(it.feitas || 0, fx ? nSeries(fx.e) : 0)}</td></tr>`;
+          return `<tr><td>${esc(nome)}${prs.has(s.id + '|' + id) ? '<span class="pill">Recorde</span>' : ''}${it.obs ? `<div class="obs">${esc(it.obs)}</div>` : ''}</td><td class="n">${esc(fmtCarga(it.carga, fx ? fx.e.unidade : 'kg'))}${Array.isArray(it.cargas) ? `<div class="obs">${esc(fmtSets(it.cargas))}</div>` : ''}</td><td class="n">${it.feitas || 0}/${it.total || Math.max(it.feitas || 0, fx ? nSeries(fx.e) : 0)}${Array.isArray(it.reps) ? `<div class="obs">${esc(fmtReps(it.reps))} reps</div>` : ''}</td></tr>`;
         }).join('')}</tbody></table></div>` : '<p class="muted small">Sem cargas registradas.</p>'}
         ${s.nota ? `<p class="small"><b>Anotação:</b> ${esc(s.nota)}</p>` : ''}
         ${canLog() ? `<div class="row gap"><button type="button" class="btn sm" data-action="edit-sess" data-id="${esc(s.id)}">Editar</button><button type="button" class="btn sm danger" data-action="del-sess" data-id="${esc(s.id)}">Excluir</button></div>` : ''}
@@ -981,7 +1016,7 @@ function viewCargas() {
   ${exportUI}`;
   if (pts.length) {
     html += `<h3 class="sec">Registros</h3><div class="card tscroll"><table class="t"><thead><tr><th>Data</th><th class="n">Carga</th><th class="n">Séries</th><th>Obs.</th></tr></thead><tbody>${pts.slice().reverse().map(p =>
-      `<tr><td>${esc(fmtDMY(p.data))}${prs.has(p.sid + '|' + e.id) ? '<span class="pill">Recorde</span>' : ''}</td><td class="n">${esc(fmtCarga(p.v, e.unidade))}${p.cargas ? `<div class="obs">${esc(fmtSets(p.cargas))}</div>` : ''}</td><td class="n">${p.feitas}/${p.total || Math.max(p.feitas, nSeries(e))}</td><td class="muted">${esc(p.obs)}</td></tr>`).join('')}</tbody></table></div>`;
+      `<tr><td>${esc(fmtDMY(p.data))}${prs.has(p.sid + '|' + e.id) ? '<span class="pill">Recorde</span>' : ''}</td><td class="n">${esc(fmtCarga(p.v, e.unidade))}${p.cargas ? `<div class="obs">${esc(fmtSets(p.cargas))}</div>` : ''}</td><td class="n">${p.feitas}/${p.total || Math.max(p.feitas, nSeries(e))}${p.reps ? `<div class="obs">${esc(fmtReps(p.reps))} reps</div>` : ''}</td><td class="muted">${esc(p.obs)}</td></tr>`).join('')}</tbody></table></div>`;
   }
   html += `<h3 class="sec">Resumo do Treino ${esc(tid)}</h3><div class="stack" style="${tv(tid)}">${exs.map(x => {
     const p = seriesOf(x.id), s = statsOf(p);
@@ -1039,11 +1074,12 @@ function viewFicha() {
     <label class="field" for="s-meta"><span>Meta de treinos por semana</span><select class="input" id="s-meta">${[1, 2, 3, 4, 5, 6, 7].map(v => `<option value="${v}"${(state.editPlan || state.plan).metaSemanal === v ? ' selected' : ''}>${v} ${v === 1 ? 'treino' : 'treinos'}</option>`).join('')}</select></label>`;
   if (isCloud() && state.view === 'aluno') {
     const outros = state.alunos.filter(a => a.id !== state.ctx);
-    return html + `<h3 class="sec">Ajustes da ficha</h3><div class="card stack">${planCfg}</div>
+    return html + `<h3 class="sec">Ajustes da ficha</h3><div class="card stack">${planCfg}</div>${agendaCard(state.ctx, 'Dias de treino de ' + String(alunoNome(state.ctx)).split(' ')[0])}
       ${outros.length || state.me ? `<h3 class="sec">Copiar ficha</h3><div class="card stack"><label class="field" for="cp-src"><span>Substituir pela ficha de</span><select class="input" id="cp-src">${outros.map(a => `<option value="${esc(a.id)}">${esc(a.nome)}</option>`).join('')}${state.me ? `<option value="${esc(state.me.id)}">Minha ficha</option>` : ''}</select></label><button type="button" class="btn" data-action="copiar-ficha">Copiar ficha</button></div>` : ''}`;
   }
   if (isCloud()) {
     html += canEditPlan() ? `<h3 class="sec">Ajustes da ficha</h3><div class="card stack">${planCfg}</div>` : '';
+    if (state.me && state.ctx === state.me.id) html += agendaCard(state.ctx, 'Dias de treino') + `<h3 class="sec">Calendário do celular</h3>${calendarioCard()}`;
     html += `<h3 class="sec">Ajustes deste celular</h3>${ajustesAparelho()}<h3 class="sec">Conta</h3>${contaCard()}`;
     html += `<h3 class="sec">Exportar</h3><div class="card stack"><p class="small muted">Seus treinos ficam salvos na sua conta. Você também pode baixar uma cópia.</p><div class="row gap wrap"><button type="button" class="btn grow" data-action="backup">Baixar backup (.json)</button><button type="button" class="btn grow" data-action="csv">Exportar planilha (.csv)</button></div>${canEditPlan() ? '<button type="button" class="btn danger" data-action="reset-plan">Restaurar ficha original</button>' : ''}</div>`;
     return html;
@@ -1053,6 +1089,7 @@ function viewFicha() {
     <label class="field" for="s-meta"><span>Meta de treinos por semana</span><select class="input" id="s-meta">${[1, 2, 3, 4, 5, 6, 7].map(v => `<option value="${v}"${(state.editPlan || state.plan).metaSemanal === v ? ' selected' : ''}>${v} ${v === 1 ? 'treino' : 'treinos'}</option>`).join('')}</select></label>
     <label class="field" for="s-rest"><span>Descanso entre séries</span><select class="input" id="s-rest">${[30, 45, 60, 75, 90, 120, 150, 180].map(v => `<option value="${v}"${+s.rest === v ? ' selected' : ''}>${v < 60 ? v + ' s' : Math.floor(v / 60) + ' min' + (v % 60 ? ' ' + (v % 60) + ' s' : '')}</option>`).join('')}</select></label>
     <label class="toggle" for="s-auto"><input type="checkbox" id="s-auto"${s.autoRest ? ' checked' : ''}> Iniciar o descanso ao marcar uma série</label>
+    ${modoDescansoField(s)}
     <label class="field" for="s-som"><span>Som no fim do descanso</span><select class="input" id="s-som">
       <option value="normal"${s.som !== 'alto' && s.som !== 'off' ? ' selected' : ''}>Ligado</option>
       ${'audioSession' in navigator ? `<option value="alto"${s.som === 'alto' ? ' selected' : ''}>Ligado até no modo silencioso (pausa a música)</option>` : ''}
@@ -1355,7 +1392,7 @@ const pushDisponivel = () => !!VAPID && isCloud() && !!state.user;
 const pushAtivo = () => notifState() === 'granted' && !!LS.get('push:ep', null);
 const pushOn = () => pushDisponivel() && state.settings.aviso === 'push' && pushAtivo();
 const restPush = { id: null, infoEnd: 0 };
-const APP_VERSION = 'axis-v11';
+const APP_VERSION = 'axis-v12';
 let swCheckAt = 0;
 function swAtualizar() {
   if (!('serviceWorker' in navigator) || Date.now() - swCheckAt < 5 * 60e3) return;
@@ -1462,7 +1499,37 @@ function swPost(msg) {
   navigator.serviceWorker.ready.then(reg => { if (reg.active) reg.active.postMessage(msg); }).catch(() => {});
 }
 const hhmmss = t => { const d = new Date(t); return `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`; };
-function syncRestNotice() { if (notifOn() && restActive()) swPost({ type: 'rest-start', end: timer.end }); }
+/* Descanso no app Relógio do iPhone (por um Atalho que inicia o timer) */
+const ATALHO = 'Descanso AXIS';
+const descansoRelogio = () => state.settings.descansoModo === 'relogio';
+function abrirRelogio(seg) {
+  const url = `shortcuts://run-shortcut?name=${encodeURIComponent(ATALHO)}&input=text&text=${Math.max(1, Math.round(seg))}`;
+  if (window.AXIS_TEST_API) { window.__atalho = url; return; }
+  try { window.location.href = url; } catch (e) { /* sem Atalhos */ }
+}
+function relogioCard() {
+  return `<div class="ntfy stack">
+    <p class="small"><b>Crie o atalho uma vez no iPhone:</b></p>
+    <ol class="small steps">
+      <li>Abra o app <b>Atalhos</b> e toque em <b>+</b>.</li>
+      <li>Toque em <b>Adicionar Ação</b>, busque <b>Iniciar Timer</b> (do Relógio) e toque nela.</li>
+      <li>Na ação, toque no número (30) e escolha <b>Entrada do Atalho</b>. Depois toque em <b>minutos</b> e troque para <b>segundos</b>.</li>
+      <li>Toque no nome do atalho no topo, escolha <b>Renomear</b> e escreva <b>${ATALHO}</b> (sem acento).</li>
+      <li>Toque em <b>OK</b> para salvar.</li>
+    </ol>
+    <button type="button" class="btn sm primary" data-action="relogio-teste" style="align-self:flex-start">Testar com 10 segundos</button>
+    <p class="small muted">Ao marcar uma série, o ÁXIS abre o atalho, e o Relógio começa o timer com o tempo do descanso. O timer fica na tela bloqueada e toca o alarme do Relógio. Para voltar ao treino, deslize para o ÁXIS. Na primeira vez, o iPhone pode perguntar se pode abrir o Atalhos: toque em <b>Abrir</b>.</p>
+    <p class="small muted">Se o teste abrir o Atalhos mas o timer não começar, edite o atalho e coloque a ação <b>Obter Números da Entrada</b> antes de "Iniciar Timer".</p>
+  </div>`;
+}
+function modoDescansoField(s) {
+  if (!isIOS() && s.descansoModo !== 'relogio') return '';
+  return `<label class="field" for="s-modo"><span>Onde contar o descanso</span><select class="input" id="s-modo">
+      <option value="app"${s.descansoModo !== 'relogio' ? ' selected' : ''}>No ÁXIS</option>
+      <option value="relogio"${s.descansoModo === 'relogio' ? ' selected' : ''}>No app Relógio do iPhone</option></select></label>
+    ${s.descansoModo === 'relogio' ? relogioCard() : ''}`;
+}
+function syncRestNotice() { if (!descansoRelogio() && notifOn() && restActive()) swPost({ type: 'rest-start', end: timer.end }); }
 document.addEventListener('visibilitychange', () => {
   syncWakeLock();
   if (document.visibilityState === 'visible') {
@@ -1470,6 +1537,8 @@ document.addEventListener('visibilitychange', () => {
     swAtualizar();
     ntfyCancel();
     if (!$('#timer').hidden) tick();
+  } else if (descansoRelogio()) {
+    /* o Relógio do iPhone cuida do aviso */
   } else if (pushOn() && restActive()) {
     avisoAoSair();
   } else if (ntfyOn() && restActive()) {
@@ -1479,20 +1548,21 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 const mmss = s => `${Math.floor(s / 60)}:${pad2(s % 60)}`;
-function startTimer(sec) {
+function startTimer(sec, toque) {
+  if (toque && descansoRelogio()) abrirRelogio(sec);
   timer.end = Date.now() + sec * 1000; timer.fired = false; timer.lastTick = null;
   const el = $('#timer'); el.hidden = false; el.classList.remove('over'); $('#timer-l').textContent = 'Descanso';
   clearInterval(timer.h); clearTimeout(timer.h); tick(); timer.h = setInterval(tick, 250);
-  syncRestNotice(); avisoAgendar();
+  syncRestNotice(); if (!descansoRelogio()) avisoAgendar();
 }
 function tick() {
   const left = Math.ceil((timer.end - Date.now()) / 1000);
   $('#timer-t').textContent = mmss(Math.max(0, left));
   if (restPush.id && left <= 4 && document.visibilityState === 'visible') avisoCancelar();
-  if (left > 0 && left <= 3 && left !== timer.lastTick && !timer.fired) { timer.lastTick = left; playSound('tick'); }
+  if (left > 0 && left <= 3 && left !== timer.lastTick && !timer.fired && !descansoRelogio()) { timer.lastTick = left; playSound('tick'); }
   if (left <= 0 && !timer.fired) {
     timer.fired = true; $('#timer').classList.add('over'); $('#timer-l').textContent = 'Próxima série';
-    if (left > -5) alarm();
+    if (left > -5 && !descansoRelogio()) alarm();
     clearInterval(timer.h); timer.h = setTimeout(stopTimer, 9000);
   }
 }
@@ -1627,7 +1697,7 @@ function buildPdfExercise(t, e) {
   doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(46, 54, 49); doc.text('Registros', 16, y); y += 7;
   head();
   pts.forEach(p => {
-    const obs = doc.splitTextToSize([p.cargas ? 'Por série: ' + fmtSets(p.cargas) : '', p.obs || ''].filter(Boolean).join(' · '), 88);
+    const obs = doc.splitTextToSize([p.cargas ? 'Por série: ' + fmtSets(p.cargas) : '', p.reps ? 'Reps: ' + fmtReps(p.reps) : '', p.obs || ''].filter(Boolean).join(' · '), 88);
     const rh = Math.max(6.5, obs.length * 4 + 2.5);
     if (y + rh > 280) { doc.addPage(); y = 20; head(); }
     doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(46, 54, 49);
@@ -1711,15 +1781,15 @@ function buildPdfCorpo() {
 function exportCsv() {
   const q = v => { const t = String(v == null ? '' : v); return /[;"\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
   const num = v => v == null ? '' : nfIn.format(v);
-  const rows = [['data', 'treino', 'grupo', 'exercicio', 'series_feitas', 'series_total', 'carga_max', 'cargas_por_serie', 'unidade', 'obs', 'duracao_min', 'anotacao_treino']];
+  const rows = [['data', 'treino', 'grupo', 'exercicio', 'series_feitas', 'series_total', 'carga_max', 'cargas_por_serie', 'reps_por_serie', 'unidade', 'obs', 'duracao_min', 'anotacao_treino']];
   for (const s of sortedSessions()) {
     const t = treinoById(s.treino);
     for (const [id, it] of Object.entries(s.itens || {})) {
       const fx = findEx(id);
-      rows.push([s.data, s.treino, t ? t.nome : '', fx ? fx.e.nome : ((s.nomes && s.nomes[id]) || id), it.feitas || 0, it.total || '', num(it.carga), Array.isArray(it.cargas) ? it.cargas.map(num).join(' / ') : '', unitLabel(fx ? fx.e.unidade : 'kg'), it.obs || '', s.duracaoMin || '', s.nota || '']);
+      rows.push([s.data, s.treino, t ? t.nome : '', fx ? fx.e.nome : ((s.nomes && s.nomes[id]) || id), it.feitas || 0, it.total || '', num(it.carga), Array.isArray(it.cargas) ? it.cargas.map(num).join(' / ') : '', Array.isArray(it.reps) ? fmtReps(it.reps) : '', unitLabel(fx ? fx.e.unidade : 'kg'), it.obs || '', s.duracaoMin || '', s.nota || '']);
     }
   }
-  for (const x of corpoSorted()) rows.push([x.data, '', 'Peso corporal', 'Peso corporal', '', '', num(x.kg), '', 'kg', '', '', '']);
+  for (const x of corpoSorted()) rows.push([x.data, '', 'Peso corporal', 'Peso corporal', '', '', num(x.kg), '', '', 'kg', '', '', '']);
   if (rows.length === 1) { toast('Ainda não há registros para exportar.'); return; }
   return offerFile(`axis-treinos-${todayISO()}.csv`, '﻿' + rows.map(r => r.map(q).join(';')).join('\r\n'), 'Planilha pronta');
 }
@@ -1868,14 +1938,15 @@ const api = window.AXIS_TEST_API || {
   apagarAluno: async id => must(await sb.from('alunos').delete().eq('id', id)),
   usarConvite: async codigo => must(await sb.rpc('usar_convite', { codigo })),
   dadosAluno: async id => {
-    const [f, s, c, a, m] = await Promise.all([
+    const [f, s, c, a, m, g] = await Promise.all([
       sb.from('fichas').select('plano, atualizado_em').eq('aluno_id', id).maybeSingle(),
       sb.from('sessoes').select('id, data, treino, dados').eq('aluno_id', id).order('data'),
       sb.from('corpo').select('id, data, kg').eq('aluno_id', id).order('data'),
       sb.from('avaliacoes').select('*').eq('aluno_id', id).order('data'),
-      sb.from('comentarios').select('*').eq('aluno_id', id).order('criado_em')
+      sb.from('comentarios').select('*').eq('aluno_id', id).order('criado_em'),
+      sb.from('agendas').select('dias, hora, duracao_min').eq('aluno_id', id).maybeSingle()
     ]);
-    return { ficha: must(f), sessoes: must(s), corpo: must(c), avaliacoes: must(a), comentarios: must(m) };
+    return { ficha: must(f), sessoes: must(s), corpo: must(c), avaliacoes: must(a), comentarios: must(m), agenda: g.error ? null : g.data };
   },
   resumo: async (desdeData, desdeISO) => {
     const [s, m, f] = await Promise.all([
@@ -1893,6 +1964,7 @@ const api = window.AXIS_TEST_API || {
   enviarFoto: async (path, blob) => must(await sb.storage.from('avaliacoes').upload(path, blob, { contentType: 'image/jpeg', upsert: false })),
   urlsFotos: async paths => must(await sb.storage.from('avaliacoes').createSignedUrls(paths, 3600)),
   apagarFotos: async paths => must(await sb.storage.from('avaliacoes').remove(paths)),
+  linkCalendario: async novo => must(await sb.rpc('link_calendario', { p_novo: !!novo })),
   adminPainel: async () => must(await sb.rpc('admin_painel')),
   adminAddPersonal: async (email, nome) => must(await sb.rpc('admin_add_personal', { p_email: email, p_nome: nome })),
   adminStatusPersonal: async (email, ativo) => must(await sb.rpc('admin_status_personal', { p_email: email, p_ativo: ativo })),
@@ -1995,6 +2067,7 @@ async function pull(alunoId) {
   c.corpoPrev = corpoMap(c.corpo);
   c.avaliacoes = d.avaliacoes || [];
   c.comentarios = overlay('comentarios', alunoId, d.comentarios || []);
+  if (!outbox().some(o => o.t === 'agendas' && o.aluno === alunoId)) c.agenda = d.agenda ? { dias: (d.agenda.dias || []).map(Number), hora: String(d.agenda.hora || '18:00').slice(0, 5), duracao_min: +d.agenda.duracao_min || 60 } : null;
   c.loaded = true; c.at = Date.now();
   if (state.ctx === alunoId) { setCtx(alunoId); saveCtxCache(); }
 }
@@ -2269,6 +2342,7 @@ function ajustesAparelho() {
   return `<div class="card stack">
     <label class="field" for="s-rest"><span>Descanso entre séries</span><select class="input" id="s-rest">${[30, 45, 60, 75, 90, 120, 150, 180].map(v => `<option value="${v}"${+s.rest === v ? ' selected' : ''}>${v < 60 ? v + ' s' : Math.floor(v / 60) + ' min' + (v % 60 ? ' ' + (v % 60) + ' s' : '')}</option>`).join('')}</select></label>
     <label class="toggle" for="s-auto"><input type="checkbox" id="s-auto"${s.autoRest ? ' checked' : ''}> Iniciar o descanso ao marcar uma série</label>
+    ${modoDescansoField(s)}
     <label class="field" for="s-som"><span>Som no fim do descanso</span><select class="input" id="s-som">
       <option value="normal"${s.som !== 'alto' && s.som !== 'off' ? ' selected' : ''}>Ligado</option>
       ${'audioSession' in navigator ? `<option value="alto"${s.som === 'alto' ? ' selected' : ''}>Ligado até no modo silencioso (pausa a música)</option>` : ''}
@@ -2298,12 +2372,72 @@ function viewConta() {
     ${contaCard()}
     <h3 class="sec">Como convidar um aluno</h3>
     <div class="card small stack"><p>1. Em <b>Alunos</b>, toque em <b>+ Novo aluno</b> e monte a ficha.</p><p>2. Envie o convite pelo WhatsApp. O aluno abre o link, cria a conta e já vê a ficha.</p><p>3. Os treinos, cargas e recados do aluno aparecem aqui na hora.</p></div>
+    <h3 class="sec">Calendário do celular</h3>${calendarioCard()}
     <h3 class="sec">Ajustes deste celular</h3>${ajustesAparelho()}`;
 }
 function envBar() {
   if (!isCloud() || state.role !== 'personal' || ['login', 'convite', 'carregando'].includes(state.view)) return '';
   return `<div class="envbar" role="group" aria-label="Ambiente"><button type="button" data-action="env" data-env="personal" aria-pressed="${state.env === 'personal'}">Personal</button><button type="button" data-action="env" data-env="aluno" aria-pressed="${state.env === 'aluno'}">Meu treino</button></div>`;
 }
+
+/* ---------- Agenda de treino e calendário do celular ---------- */
+const DIAS_CURTOS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+const DIAS_NOMES = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+const agendaDe = id => cache(id).agenda || { dias: [], hora: '18:00', duracao_min: 60 };
+function agendaCard(id, titulo) {
+  const a = agendaDe(id);
+  const dur = [30, 45, 60, 75, 90, 120]; if (!dur.includes(a.duracao_min)) dur.push(a.duracao_min);
+  const nomes = a.dias.map(d => DIAS_NOMES[d]);
+  const lista = nomes.length > 1 ? nomes.slice(0, -1).join(', ') + ' e ' + nomes[nomes.length - 1] : nomes.join('');
+  return `<h3 class="sec">${esc(titulo)}</h3><div class="card stack">
+    <div class="field"><span>Dias</span><div class="wdays" role="group" aria-label="Dias de treino">${DIAS_CURTOS.map((l, i) => `<button type="button" class="wday" data-action="ag-dia" data-d="${i}" aria-pressed="${a.dias.includes(i)}" aria-label="${DIAS_NOMES[i]}">${l}</button>`).join('')}</div></div>
+    <div class="row gap"><label class="field grow" for="ag-hora"><span>Horário</span><input class="input" type="time" id="ag-hora" value="${esc(a.hora)}"></label>
+      <label class="field grow" for="ag-dur"><span>Duração</span><select class="input" id="ag-dur">${dur.sort((x, y) => x - y).map(v => `<option value="${v}"${a.duracao_min === v ? ' selected' : ''}>${v} min</option>`).join('')}</select></label></div>
+    <p class="small muted">${a.dias.length ? `Treino ${esc(lista)} às ${esc(a.hora)}. No calendário, os treinos seguem a ordem da ficha (A, B, C…), a partir do próximo.` : 'Escolha os dias para os treinos aparecerem no calendário do celular.'}</p>
+  </div>`;
+}
+function salvarAgenda(id, patch) {
+  const a = Object.assign({}, agendaDe(id), patch);
+  a.dias = [...new Set(a.dias)].sort((x, y) => x - y);
+  cache(id).agenda = a; saveCtxCache();
+  enqueue({ k: 'agendas:' + id, t: 'agendas', op: 'upsert', id, aluno: id, row: { aluno_id: id, dias: a.dias, hora: a.hora, duracao_min: a.duracao_min } });
+  renderView();
+}
+const FN_CAL = CFG && CFG.supabaseUrl ? CFG.supabaseUrl + '/functions/v1/calendario?t=' : '';
+function calLinks(t) {
+  const https = FN_CAL + t, webcal = https.replace(/^https:/, 'webcal:');
+  return { https, webcal, google: 'https://calendar.google.com/calendar/render?cid=' + encodeURIComponent(webcal) };
+}
+function calendarioCard() {
+  const personal = state.role === 'personal';
+  const t = state.calToken || LS.get('c:cal', null);
+  const intro = personal
+    ? 'Os treinos dos seus alunos (dias marcados e treinos feitos) e os seus aparecem no calendário do celular e se atualizam sozinhos.'
+    : 'Seus dias de treino e os treinos feitos aparecem no calendário do celular e se atualizam sozinhos, com lembrete 30 minutos antes.';
+  if (!t) return `<div class="card stack"><p class="small">${intro}</p><button type="button" class="btn primary" data-action="cal-conectar">Conectar calendário</button></div>`;
+  const L = calLinks(t);
+  return `<div class="card stack"><p class="small">${intro}</p>
+    <a class="btn primary" href="${esc(L.webcal)}">Adicionar no calendário do iPhone</a>
+    <a class="btn" href="${esc(L.google)}" target="_blank" rel="noopener">Adicionar no Google Agenda</a>
+    <button type="button" class="btn sm" data-action="cal-copiar">Copiar link (Outlook e outros)</button>
+    <p class="small muted">No iPhone, toque em <b>Assinar</b> e depois em <b>OK</b>. Para atualizar mais rápido, em Ajustes → Calendário → Contas → Calendários Assinados → ÁXIS, escolha buscar a cada 15 minutos. O Google Agenda atualiza algumas vezes por dia.</p>
+    <button type="button" class="linkbtn" data-action="cal-novo" style="align-self:flex-start">Gerar um link novo (o antigo para de funcionar)</button></div>`;
+}
+const agendaActions = {
+  'ag-dia': b => { const d = +b.dataset.d, a = agendaDe(state.ctx); salvarAgenda(state.ctx, { dias: a.dias.includes(d) ? a.dias.filter(x => x !== d) : a.dias.concat(d) }); },
+  'cal-conectar': async () => {
+    try { const t = await api.linkCalendario(false); state.calToken = t; LS.set('c:cal', t); renderView(); }
+    catch (e) { toast(isNetErr(e) ? 'Sem internet: conecte para gerar o link.' : 'Não consegui gerar o link: ' + errText(e)); }
+  },
+  'cal-copiar': async () => {
+    const t = state.calToken || LS.get('c:cal', null); if (!t) return;
+    try { await navigator.clipboard.writeText(calLinks(t).https); toast('Link copiado. Cole no app de calendário em "Adicionar por URL".'); } catch (e) { toast('Não consegui copiar.'); }
+  },
+  'cal-novo': async () => {
+    if (!await ask('Gerar um link novo?', 'O calendário que já está assinado com o link antigo para de atualizar. Depois, assine de novo com o link novo.', 'Gerar link novo', true)) return;
+    try { const t = await api.linkCalendario(true); state.calToken = t; LS.set('c:cal', t); toast('Link novo pronto.'); renderView(); } catch (e) { toast(errText(e)); }
+  }
+};
 
 /* ---------- Ambiente do administrador ---------- */
 async function loadAdmin(quiet) {
@@ -2870,7 +3004,7 @@ const actions = {
       } else if (parseNum(it.carga) == null && l) it.carga = nfIn.format(l.carga);
     }
     saveDraftSoon(); render();
-    if (marking && state.settings.autoRest) startTimer(+state.settings.rest || 90);
+    if (marking && state.settings.autoRest) startTimer(+state.settings.rest || 90, true);
   },
   perset: b => {
     const fx = findEx(b.dataset.ex); if (!fx) return;
@@ -2918,7 +3052,8 @@ const actions = {
     try { await VDB.del(exId); } catch (e) { /* já não existia */ }
     state.vids.delete(exId); render(); openVideo(exId); toast('Vídeo apagado');
   },
-  'rest-now': () => { primeAudio(); startTimer(+state.settings.rest || 90); },
+  'rest-now': () => { primeAudio(); startTimer(+state.settings.rest || 90, true); },
+  'relogio-teste': () => abrirRelogio(10),
   'cal-prev': () => shiftMonth(-1),
   'cal-next': () => shiftMonth(1),
   'cal-day': b => {
@@ -2970,9 +3105,13 @@ const actions = {
         c = parseNum(it.carga);
         if (Number.isNaN(c)) { toast(`Carga inválida em "${e.nome}". Use só números, como 22,5.`); const el = document.getElementById('c-' + e.id); if (el) el.focus(); return; }
       }
+      const rarr = Array.from({ length: n }, (_, k) => parseReps((it.reps || [])[k]));
+      const badR = rarr.findIndex(v => Number.isNaN(v));
+      if (badR >= 0) { toast(`Repetições inválidas na série ${badR + 1} de "${e.nome}". Use só números inteiros, como 12.`); const el = document.getElementById(`r-${e.id}-${badR + 1}`); if (el) el.focus(); return; }
+      const reps = rarr.some(v => v != null) ? rarr : null;
       const f = it.feitas || 0, o = String(it.obs || '').trim();
-      if (c == null && !f && !o) continue;
-      itens[e.id] = { carga: c, feitas: f, total: n, obs: o }; if (cargas) itens[e.id].cargas = cargas;
+      if (c == null && !f && !o && !reps) continue;
+      itens[e.id] = { carga: c, feitas: f, total: n, obs: o }; if (cargas) itens[e.id].cargas = cargas; if (reps) itens[e.id].reps = reps;
       nomes[e.id] = e.nome;
     }
     if (!Object.keys(itens).length && !await ask('Salvar sem cargas?', 'Nenhuma carga ou série foi marcada neste treino.', 'Salvar assim')) return;
@@ -2997,7 +3136,7 @@ const actions = {
     const s = state.sessions.find(x => x.id === b.dataset.id); if (!s) return;
     if (state.draft && !await ask('Trocar o treino em andamento?', 'Há um treino em andamento que ainda não foi salvo. Ele será descartado.', 'Descartar e editar', true)) return;
     const itens = {};
-    for (const [id, it] of Object.entries(s.itens || {})) itens[id] = { carga: it.carga == null ? '' : nfIn.format(it.carga), feitas: it.feitas || 0, obs: it.obs || '', porSerie: Array.isArray(it.cargas), cargas: Array.isArray(it.cargas) ? it.cargas.map(v => v == null ? '' : nfIn.format(v)) : [] };
+    for (const [id, it] of Object.entries(s.itens || {})) itens[id] = { carga: it.carga == null ? '' : nfIn.format(it.carga), feitas: it.feitas || 0, obs: it.obs || '', porSerie: Array.isArray(it.cargas), cargas: Array.isArray(it.cargas) ? it.cargas.map(v => v == null ? '' : nfIn.format(v)) : [], reps: Array.isArray(it.reps) ? it.reps.map(v => v == null ? '' : String(v)) : [] };
     state.draft = { sid: s.id, aluno: state.ctx, treino: s.treino, data: s.data, itens, nota: s.nota || '', criadoEm: s.criadoEm };
     LS.set('draft', state.draft); go('treino'); window.scrollTo(0, 0);
   },
@@ -3054,7 +3193,7 @@ const actions = {
   'timer-add': () => { timer.end = Math.max(timer.end, Date.now()) + 15000; timer.fired = false; $('#timer').classList.remove('over'); $('#timer-l').textContent = 'Descanso'; clearTimeout(timer.h); clearInterval(timer.h); tick(); timer.h = setInterval(tick, 250); syncRestNotice(); avisoAgendar(); },
   'timer-stop': () => stopTimer()
 };
-Object.assign(actions, cloudActions, adminActions, {
+Object.assign(actions, cloudActions, adminActions, agendaActions, {
   'push-ativar': async () => {
     try {
       await pushAtivar(false);
@@ -3107,6 +3246,13 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('input', e => {
   const el = e.target;
+  if (el.dataset.f === 'rp' && state.draft) {
+    const it = draftItem(el.dataset.ex);
+    if (!Array.isArray(it.reps)) it.reps = [];
+    it.reps[+el.dataset.i - 1] = el.value; saveDraftSoon();
+    el.classList.toggle('bad', Number.isNaN(parseReps(el.value)));
+    return;
+  }
   if (el.dataset.f === 'cs' && state.draft) {
     const it = draftItem(el.dataset.ex);
     if (!Array.isArray(it.cargas)) it.cargas = [];
@@ -3165,6 +3311,9 @@ document.addEventListener('change', async e => {
     state.settings.aviso = v; state.settings.notif = v === 'nav';
     LS.set('settings', state.settings); render(); return;
   }
+  if (el.id === 'ag-hora' && el.value) { salvarAgenda(state.ctx, { hora: el.value.slice(0, 5) }); return; }
+  if (el.id === 'ag-dur') { salvarAgenda(state.ctx, { duracao_min: +el.value }); return; }
+  if (el.id === 's-modo') { state.settings.descansoModo = el.value; LS.set('settings', state.settings); if (el.value === 'relogio') avisoCancelar(); renderView(); return; }
   if (el.id === 's-info') { state.settings.avisoInfo = el.checked; LS.set('settings', state.settings); return; }
   if (el.id === 's-tela') { state.settings.telaLigada = el.checked; LS.set('settings', state.settings); syncWakeLock(); return; }
   if (el.id === 's-step') { state.settings.step = +el.value; LS.set('settings', state.settings); return; }

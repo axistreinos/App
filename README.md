@@ -3,7 +3,7 @@
 App de treino para celular (PWA) com dois ambientes:
 
 - **Personal:** lista de alunos, ficha de cada um, treinos registrados, evolução, avaliação física (medidas e fotos), recados e convite por link.
-- **Aluno:** ficha montada pelo personal, registro de carga por série, cronômetro de descanso com aviso, vídeos de execução, calendário, recordes, peso corporal, evolução em PDF e comentários nos treinos.
+- **Aluno:** ficha montada pelo personal, registro de carga por série, cronômetro de descanso com aviso, vídeos de execução, calendário, recordes, peso corporal, evolução em PDF comentários nos treinos, repetições feitas em cada série, dias de treino no calendário do celular e descanso pelo app Relógio do iPhone.
 
 Acesse: https://mpalu03.github.io/meus-treinos/
 
@@ -41,7 +41,15 @@ Se o app estiver na tela perto do fim, o aviso é cancelado e quem toca é o ala
 - A chave privada de envio (VAPID) foi gerada dentro do Supabase e fica no Vault (`axis_vapid`). No app e na função vai só a chave pública.
 - Arquivos: `supabase/avisos.sql` (tabelas, regras e jobs) e `supabase/functions/descanso/` (envio).
 
-Os arquivos SQL rodam nesta ordem: `schema.sql`, `avisos.sql`, `admin.sql`.
+### Calendário do celular
+
+Cada aluno pode ter dias e horário de treino (definidos por ele ou pelo personal). Em **Perfil** (aluno) ou **Conta** (personal), "Conectar calendário" gera um link secreto que o iPhone, o Google Agenda ou o Outlook assinam. O aluno vê os dias previstos (na ordem da ficha, com lembrete 30 minutos antes), os treinos feitos e as avaliações; o personal vê o mesmo de todos os alunos. Gerar um link novo desliga o antigo.
+
+### Descanso no Relógio do iPhone
+
+Em **Ajustes deste celular → Onde contar o descanso**, a opção "No app Relógio do iPhone" faz o app abrir o atalho **Descanso AXIS** (criado uma vez no app Atalhos, com a ação "Iniciar Timer"), que liga o timer do Relógio com o tempo do descanso. O timer aparece na tela bloqueada e toca o alarme do Relógio.
+
+Os arquivos SQL rodam nesta ordem: `schema.sql`, `avisos.sql`, `admin.sql`, `calendario.sql`.
 
 Configuração no painel do Supabase: **Authentication → URL Configuration → Site URL** = `https://mpalu03.github.io/meus-treinos/`.
 
@@ -56,6 +64,8 @@ Configuração no painel do Supabase: **Authentication → URL Configuration →
 | `supabase/schema.sql` | Tabelas, regras de acesso (RLS) e funções do banco |
 | `supabase/avisos.sql` | Notificação de fim do descanso: inscrições, avisos e jobs |
 | `supabase/admin.sql` | Conta de administrador, cadastro e bloqueio de personais |
+| `supabase/calendario.sql` | Dias de treino e link secreto do calendário |
+| `supabase/functions/calendario/` | Gera o calendário (.ics) para iPhone, Google Agenda e Outlook |
 | `supabase/functions/descanso/` | Função que envia as notificações (Web Push, sem dependências) |
 | `vendor/supabase-2.118.0.js` | supabase-js 2.118.0 (login e banco) |
 | `vendor/jspdf.umd.min.js` | jsPDF 2.5.1, gera os PDFs de evolução |

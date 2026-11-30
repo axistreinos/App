@@ -41,6 +41,10 @@ Se o app estiver na tela perto do fim, o aviso é cancelado e quem toca é o ala
 - A chave privada de envio (VAPID) foi gerada dentro do Supabase e fica no Vault (`axis_vapid`). No app e na função vai só a chave pública.
 - Arquivos: `supabase/avisos.sql` (tabelas, regras e jobs) e `supabase/functions/descanso/` (envio).
 
+### Registro do treino
+
+Cada exercício é uma tabela de séries no estilo dos apps de treino mais usados: **Série · Anterior · Kg · Reps · ✓**. A coluna "Anterior" mostra o que foi feito na última vez (tocar nela copia os valores). Os campos vazios mostram uma sugestão (a série anterior de hoje ou a última vez); ao concluir a série com ✓, a sugestão vira o valor e o descanso começa. Dá para adicionar ou tirar séries e abrir uma observação por exercício. O descanso fica numa barra acima do menu, com −15, +15 e Pular.
+
 ### Calendário do celular
 
 Cada aluno pode ter dias e horário de treino (definidos por ele ou pelo personal). Em **Perfil** (aluno) ou **Conta** (personal), "Conectar calendário" gera um link secreto que o iPhone, o Google Agenda ou o Outlook assinam. O aluno vê os dias previstos (na ordem da ficha, com lembrete 30 minutos antes), os treinos feitos e as avaliações; o personal vê o mesmo de todos os alunos. Gerar um link novo desliga o antigo.

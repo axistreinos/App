@@ -1,5 +1,5 @@
 /* ÁXIS: funciona sem internet depois da primeira abertura */
-const VERSION = 'axis-v13';
+const VERSION = 'axis-v14';
 // Endereço da função de avisos (para o celular confirmar que recebeu a notificação)
 try { importScripts('./config.js'); } catch (e) { /* sem nuvem */ }
 const CFG = self.AXIS_CONFIG || {};

@@ -1393,7 +1393,7 @@ function sparkSvg(pts) {
 }
 function drawChart() {
   const c = $('#chart');
-  if (!c || state.view !== 'evolucao') return;
+  if (!c || !c.isConnected) return; // também na aba Evolução do aluno, na visão do personal
   if (state.evoMode === 'corpo') { const cp = corpoPts(); if (cp.length) c.innerHTML = chartSvg(cp, 'kg', Math.max(260, Math.floor(c.clientWidth || 320))); return; }
   const fx = findEx(state.evo.ex); if (!fx) return;
   const pts = seriesOf(fx.e.id); if (!pts.length) return;
@@ -1529,7 +1529,7 @@ const pushDisponivel = () => !!VAPID && isCloud() && !!state.user;
 const pushAtivo = () => notifState() === 'granted' && !!LS.get('push:ep', null);
 const pushOn = () => pushDisponivel() && state.settings.aviso === 'push' && pushAtivo();
 const restPush = { id: null, infoEnd: 0 };
-const APP_VERSION = 'axis-v13';
+const APP_VERSION = 'axis-v14';
 let swCheckAt = 0;
 function swAtualizar() {
   if (!('serviceWorker' in navigator) || Date.now() - swCheckAt < 5 * 60e3) return;

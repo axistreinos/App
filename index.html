@@ -485,6 +485,57 @@ body.resting .app { padding-bottom: calc(220px + env(safe-area-inset-bottom)); }
   .sgrid.k1 { --cols: 34px minmax(0, 1fr) 84px 40px; }
   .wtitle { font-size: 22px; }
 }
+/* Fotos e vídeos dos exercícios: miniatura na lista, capa no cartão do treino e galeria no "Como fazer" */
+.exrow.wt { grid-template-columns: auto 64px minmax(0, 1fr) auto; }
+.exrow.w2 { grid-template-columns: auto minmax(0, 1fr); }
+.exrow.wt2 { grid-template-columns: auto 64px minmax(0, 1fr); }
+.exthumb { position: relative; width: 64px; height: 64px; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: var(--surface-2); padding: 0; cursor: pointer; display: block; }
+.exthumb img, .vbtn.cap img, .edth img, .mthumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.pb { position: absolute; right: 4px; bottom: 4px; width: 20px; height: 20px; border-radius: 50%; background: rgba(20, 23, 21, .72); color: #fff; display: grid; place-items: center; pointer-events: none; }
+.pb svg { width: 9px; height: 9px; margin-left: 1px; }
+.vbtn.cap { position: relative; width: 44px; height: 44px; overflow: hidden; border-width: 1.5px; }
+.vbtn.cap .pb { right: 1px; bottom: 1px; width: 16px; height: 16px; }
+.vbtn.cap .pb svg { width: 7px; height: 7px; margin-left: 1px; }
+.vidbtn svg { width: 14px; height: 14px; flex: none; }
+.mbox { gap: 12px; }
+.mgal { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; border-radius: 14px; background: var(--surface-2); scrollbar-width: none; outline-offset: 2px; }
+.mgal::-webkit-scrollbar { display: none; }
+.mslide { flex: 0 0 100%; min-width: 0; scroll-snap-align: center; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+.mslide img, .mslide video { display: block; width: 100%; height: auto; max-height: min(62vh, 560px); object-fit: contain; }
+.mslide video { background: #0e100f; }
+.mslide figcaption { font-size: 13px; color: var(--muted); padding: 0 12px 8px; text-align: center; }
+.mslide .vframe { border-radius: 0; }
+.mslide .vframe.tall { border-radius: 0; }
+.vframe.ig { aspect-ratio: auto; height: min(70vh, 640px); background: #fff; }
+.mlink { padding: 28px 16px; }
+.mnav { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: -4px; }
+.mseta { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 24px; line-height: 1; cursor: pointer; display: grid; place-items: center; padding: 0 0 3px; }
+.mcount { font-size: 13px; color: var(--muted); min-width: 56px; text-align: center; font-variant-numeric: tabular-nums; }
+.mvazio { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 22px 16px; border: 1.5px dashed var(--line); border-radius: 14px; color: var(--muted); }
+.mvazio p { margin: 0; font-size: 14.5px; line-height: 1.45; }
+.mdica { display: flex; flex-direction: column; gap: 2px; background: var(--t-soft); border-left: 3px solid var(--t); border-radius: 10px; padding: 10px 12px; font-size: 14.5px; line-height: 1.45; }
+.mdica b { font-size: 12px; font-weight: 600; letter-spacing: .05em; color: var(--t); }
+.mthumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.mthumb { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--surface-2); border: 1px solid var(--line); }
+.mthumb .mvid { position: absolute; inset: 0; background: #1c201d; }
+.mbadge { position: absolute; left: 5px; bottom: 5px; display: inline-flex; align-items: center; gap: 3px; background: rgba(20, 23, 21, .75); color: #fff; font-size: 11px; font-weight: 600; border-radius: 999px; padding: 2px 7px 2px 5px; }
+.mbadge svg { width: 8px; height: 8px; }
+.mx { position: absolute; top: 4px; right: 4px; width: 30px; height: 30px; border-radius: 50%; border: 0; background: rgba(20, 23, 21, .72); color: #fff; font-size: 13px; cursor: pointer; display: grid; place-items: center; padding: 0; }
+.mcapa, .mmini { position: absolute; top: 5px; left: 5px; font-size: 11px; font-weight: 600; border-radius: 999px; padding: 3px 8px; }
+.mcapa { background: var(--gold); color: #fff; }
+.mmini { border: 0; background: rgba(255, 255, 255, .9); color: #2e3631; cursor: pointer; }
+.mbtns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.mbtns .btn { flex-direction: column; gap: 4px; font-size: 13.5px; padding: 10px 4px; min-height: 66px; border-radius: 14px; }
+.mbtns .btn svg { width: 20px; height: 20px; }
+.mfalta { opacity: .3; }
+.edmid { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-top: 1px dashed var(--line); padding-top: 10px; }
+.edmid-l { font-size: 12.5px; color: var(--muted); font-weight: 500; flex: none; }
+.edmid-r { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; flex-wrap: wrap; }
+.edths { display: flex; gap: 4px; }
+.edth { position: relative; width: 36px; height: 36px; border-radius: 8px; overflow: hidden; background: var(--surface-2); border: 1px solid var(--line); flex: none; }
+.edth .pb { right: 2px; bottom: 2px; width: 14px; height: 14px; }
+.edth .pb svg { width: 6px; height: 6px; }
+.edmid .btn svg { width: 16px; height: 16px; }
 nav.tabs .badge.n { width: auto; min-width: 17px; height: 17px; padding: 0 4px; font-size: 10px; color: #fff; display: inline-flex; align-items: center; justify-content: center; right: calc(50% - 24px); top: 2px; }
 </style>
 </head>
@@ -845,8 +896,10 @@ function viewTreino() {
   <button type="button" class="btn primary big block" data-action="start" data-t="${esc(t.id)}" style="margin:12px 0 14px">Começar Treino ${esc(t.id)}</button>
   <ul class="exlist" style="${tv(t.id)}">${t.exercicios.map(e => {
     const l = lastOf(e.id);
-    return `<li class="exrow"><span class="ord">${esc(e.ordem)}</span>
-      <div><div class="exname">${esc(e.nome)}</div><div class="presc">${esc(presc(e))}</div>${e.obs ? `<div class="obs">${esc(e.obs)}</div>` : ''}<button type="button" class="vidbtn${hasVideo(e) ? ' has' : ''}" data-action="video" data-ex="${esc(e.id)}" aria-label="Como fazer: ${esc(e.nome)}">${PLAY} ${hasVideo(e) ? 'Ver vídeo' : 'Como fazer'}</button></div>
+    const capa = isCloud() ? capaDe(e) : null, tem = isCloud() ? temMidia(e) : hasVideo(e);
+    return `<li class="exrow${capa ? ' wt' : ''}"><span class="ord">${esc(e.ordem)}</span>
+      ${capa ? `<button type="button" class="exthumb" data-action="video" data-ex="${esc(e.id)}" aria-label="Ver como fazer: ${esc(e.nome)}">${capaImg(capa)}${capa.vid ? `<span class="pb">${PLAY}</span>` : ''}</button>` : ''}
+      <div class="min0"><div class="exname">${esc(e.nome)}</div><div class="presc">${esc(presc(e))}</div>${e.obs ? `<div class="obs">${esc(e.obs)}</div>` : ''}<button type="button" class="vidbtn${tem ? ' has' : ''}" data-action="video" data-ex="${esc(e.id)}" aria-label="Como fazer: ${esc(e.nome)}">${PLAY} ${isCloud() ? (tem ? 'Ver como fazer' : 'Como fazer') : (tem ? 'Ver vídeo' : 'Como fazer')}</button></div>
       <div class="last">${l ? `<b>${esc(fmtCarga(l.carga, e.unidade))}</b><small>em ${esc(fmtDM(l.data))}</small>` : '<small>sem registro</small>'}</div></li>`;
   }).join('')}</ul>`;
 }
@@ -855,6 +908,9 @@ const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 const ICO_CLOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/></svg>';
 const ICO_TIME = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>';
 const ICO_CAL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
+const ICO_CAM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.6-2.4h6.8L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg>';
+const ICO_VID = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="12.5" height="11" rx="2"/><path d="M15.5 10.5l5-3v9l-5-3"/></svg>';
+const ICO_GAL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="9.5" r="1.6"/><path d="M20.5 15.5l-5-5-9.5 9"/></svg>';
 
 // Item do treino em andamento: uma linha por série (carga, repetições, concluída)
 function itemV2(e, d) {
@@ -971,7 +1027,7 @@ function exCard(e, d) {
   }
   return `<article class="xc${todas ? ' done' : ''}" id="x-${id}">
     <div class="exhead"><span class="ord">${todas ? '✓' : esc(e.ordem)}</span><div class="grow min0"><div class="exname">${esc(e.nome)}</div><div class="presc">${esc(presc(e))}</div></div>
-      <button type="button" class="vbtn${hasVideo(e) ? ' has' : ''}" data-action="video" data-ex="${id}" aria-label="Vídeo de execução: ${esc(e.nome)}">${PLAY}</button></div>
+      ${(() => { const c = isCloud() ? capaDe(e) : null, tem = isCloud() ? temMidia(e) : hasVideo(e); return `<button type="button" class="vbtn${tem ? ' has' : ''}${c ? ' cap' : ''}" data-action="video" data-ex="${id}" aria-label="Como fazer: ${esc(e.nome)}">${c ? capaImg(c) + `<span class="pb">${PLAY}</span>` : PLAY}</button>`; })()}</div>
     ${e.obs ? `<div class="exnote">${esc(e.obs)}</div>` : ''}
     <div class="sgrid ${dois ? 'k2' : 'k1'}" role="table" aria-label="Séries de ${esc(e.nome)}">
       <div class="sh" role="row"><span>Série</span><span>Anterior</span><span>${head}</span>${dois ? '<span>Reps</span>' : ''}<span aria-hidden="true">✓</span></div>
@@ -1167,6 +1223,13 @@ function viewCargas() {
   return html;
 }
 
+// Faixa de fotos e vídeos dentro do editor da ficha: miniaturas + botão que abre o "Como fazer" para gerenciar
+function edMidiaHtml(e) {
+  const ms = midiaDe(e), cap = capaDe(e), mr = midiaResumo(e);
+  const th = ms.slice(0, 4).map(m => `<span class="edth">${m.t === 'vid' ? (m.poster ? `<img data-mp="${esc(m.poster)}" alt="">` : '') + `<span class="pb">${PLAY}</span>` : `<img data-mp="${esc(m.p)}" alt="">`}</span>`).join('')
+    + (!ms.length && cap && cap.u ? `<span class="edth">${capaImg(cap)}<span class="pb">${PLAY}</span></span>` : '');
+  return `<div class="edmid full"><span class="edmid-l">Fotos e vídeos</span><div class="edmid-r">${th ? `<div class="edths">${th}</div>` : ''}<button type="button" class="btn sm" data-action="video" data-ex="${esc(e.id)}">${mr ? 'Gerenciar · ' + esc(mr) : ICO_CAM + ' Adicionar'}</button></div></div>`;
+}
 function viewFicha() {
   const editing = !!state.editPlan;
   const plan = editing ? state.editPlan : state.plan;
@@ -1175,7 +1238,10 @@ function viewFicha() {
   let html = chips(t.id, 'ficha-t', plan);
   if (!editing) {
     html += `<div class="card thead" style="${tv(t.id)}"><div class="big" aria-hidden="true">${esc(t.id)}</div><div class="grow"><h2>${esc(t.nome)}</h2><p>${t.exercicios.length} exercícios</p></div></div>
-    <ul class="exlist" style="${tv(t.id)};margin-top:10px">${t.exercicios.map(e => `<li class="exrow" style="grid-template-columns:auto 1fr"><span class="ord">${esc(e.ordem)}</span><div><div class="exname">${esc(e.nome)}</div><div class="presc">${esc(presc(e))} · ${unitLabel(e.unidade)}${e.series != null && e.series !== plan.seriesPadrao ? ' · séries próprias' : ''}</div>${e.obs ? `<div class="obs">${esc(e.obs)}</div>` : ''}</div></li>`).join('')}</ul>
+    <ul class="exlist" style="${tv(t.id)};margin-top:10px">${t.exercicios.map(e => {
+      const capa = isCloud() ? capaDe(e) : null, mr = isCloud() ? midiaResumo(e) : '';
+      return `<li class="exrow ${capa ? 'wt2' : 'w2'}"><span class="ord">${esc(e.ordem)}</span>${capa ? `<button type="button" class="exthumb" data-action="video" data-ex="${esc(e.id)}" aria-label="Ver como fazer: ${esc(e.nome)}">${capaImg(capa)}${capa.vid ? `<span class="pb">${PLAY}</span>` : ''}</button>` : ''}<div class="min0"><div class="exname">${esc(e.nome)}</div><div class="presc">${esc(presc(e))} · ${unitLabel(e.unidade)}${e.series != null && e.series !== plan.seriesPadrao ? ' · séries próprias' : ''}</div>${e.obs ? `<div class="obs">${esc(e.obs)}</div>` : ''}${isCloud() && (mr || canEditPlan()) ? `<button type="button" class="vidbtn${mr ? ' has' : ''}" data-action="video" data-ex="${esc(e.id)}">${mr ? PLAY + ' ' + esc(mr) : ICO_CAM + ' Pôr fotos e vídeos'}</button>` : ''}</div></li>`;
+    }).join('')}</ul>
     ${canEditPlan() ? '<button type="button" class="btn block" data-action="ed-start" style="margin-top:12px">Editar ficha</button>' : `<p class="small muted" style="margin-top:12px">Ficha montada pelo seu personal${cache(state.ctx).planAt ? ' · atualizada em ' + esc(fmtDMY(String(cache(state.ctx).planAt).slice(0, 10))) : ''}.</p>`}`;
   } else {
     html += `<div class="stack" style="${tv(t.id)}">
@@ -1193,7 +1259,7 @@ function viewFicha() {
               <option value="reps"${e.unidade === 'reps' ? ' selected' : ''}>Repetições</option></select></label>
           </div>
           <label class="field full" for="e-obs-${esc(e.id)}"><span>Observação</span><input class="input" id="e-obs-${esc(e.id)}" data-ed="obs" data-ex="${esc(e.id)}" value="${esc(e.obs || '')}" autocomplete="off"></label>
-          <label class="field full" for="e-video-${esc(e.id)}"><span>Link do vídeo (YouTube, Instagram…)</span><input class="input" id="e-video-${esc(e.id)}" data-ed="video" data-ex="${esc(e.id)}" value="${esc(e.video || '')}" placeholder="https://youtu.be/…" inputmode="url" autocomplete="off"></label>
+          ${isCloud() ? edMidiaHtml(e) : `<label class="field full" for="e-video-${esc(e.id)}"><span>Link do vídeo (YouTube, Instagram…)</span><input class="input" id="e-video-${esc(e.id)}" data-ed="video" data-ex="${esc(e.id)}" value="${esc(e.video || '')}" placeholder="https://youtu.be/…" inputmode="url" autocomplete="off"></label>`}
         </div>
         <div class="row gap wrap">
           <button type="button" class="btn sm" data-action="ed-up" data-ex="${esc(e.id)}" ${i === 0 ? 'disabled' : ''} aria-label="Subir ${esc(e.nome)}">↑ Subir</button>
@@ -1330,7 +1396,7 @@ function renderChrome() {
   const eb = $('#envbar'), ebh = envBar(); if (eb.innerHTML !== ebh) eb.innerHTML = ebh;
   renderNav();
 }
-function render() { renderChrome(); renderView(); syncWakeLock(); }
+function render() { renderChrome(); renderView(); syncWakeLock(); midiaHydrate(); }
 
 /* ---------- Gráficos ---------- */
 function niceTicks(lo, hi, n) {
@@ -1529,7 +1595,7 @@ const pushDisponivel = () => !!VAPID && isCloud() && !!state.user;
 const pushAtivo = () => notifState() === 'granted' && !!LS.get('push:ep', null);
 const pushOn = () => pushDisponivel() && state.settings.aviso === 'push' && pushAtivo();
 const restPush = { id: null, infoEnd: 0 };
-const APP_VERSION = 'axis-v14';
+const APP_VERSION = 'axis-v15';
 let swCheckAt = 0;
 function swAtualizar() {
   if (!('serviceWorker' in navigator) || Date.now() - swCheckAt < 5 * 60e3) return;
@@ -1966,7 +2032,7 @@ function closeVideo() {
 }
 const videoKey = e => { if (e.key === 'Escape') closeVideo(); };
 async function openVideo(exId) {
-  const fx = findEx(exId); if (!fx) return;
+  const fx = findExAny(exId); if (!fx) return;
   if (!vm) {
     const m = document.createElement('div'); m.className = 'modal';
     m.addEventListener('click', e => { if (e.target === m) closeVideo(); });
@@ -1979,6 +2045,12 @@ async function openVideo(exId) {
   let own = null;
   if (state.vids.has(exId)) { try { own = await VDB.get(exId); } catch (e) { own = null; } }
   if (!vm || vm.exId !== exId) return;
+  if (isCloud()) {
+    if (own && own.blob) vm.url = URL.createObjectURL(own.blob);
+    vm.el.innerHTML = comoFazerHtml(fx, own);
+    midiaHydrate(vm.el); galeriaLigar(vm.el);
+    return;
+  }
   const e = fx.e, yt = e.video ? ytInfo(e.video) : null;
   let player = '';
   if (own && own.blob) {
@@ -2015,11 +2087,8 @@ async function openVideo(exId) {
   </div>`;
 }
 async function setVideoLink(exId, url) {
-  for (const p of [state.plan, state.editPlan]) {
-    if (!p) continue;
-    for (const t of p.treinos) { const e = t.exercicios.find(x => x.id === exId); if (e) { if (url) e.video = url; else delete e.video; } }
-  }
-  return persistPlan();
+  await mudarMidia(exId, e => { if (url) e.video = url; else delete e.video; });
+  return true;
 }
 async function saveVideoFile(file) {
   if (!vm || !file) return;
@@ -2031,6 +2100,244 @@ async function saveVideoFile(file) {
     await VDB.put(exId, { blob: file, type: file.type, size: file.size, salvoEm: Date.now() });
     state.vids.add(exId); render(); await openVideo(exId); toast('Vídeo salvo neste celular');
   } catch (e) { toast('Não consegui salvar o vídeo. Pode faltar espaço no celular.'); }
+}
+
+/* ---------- Fotos e vídeos dos exercícios (nuvem) ----------
+   O personal envia fotos e vídeos curtos de cada exercício; eles vão para o Storage (bucket "exercicios",
+   pasta = id do personal) e ficam em e.midia: [{ id, t: 'img' | 'vid', p: caminho, poster?, w?, h?, d? }].
+   O aluno vê tudo na tela "Como fazer", com o link do YouTube/Instagram (e.video) tocando dentro do app. */
+const MIDIA_MAX_MB = 50;
+const fmtSeg = s => s >= 60 ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : s + 's';
+const unitTxt = u => u === 's' ? 'tempo em segundos' : u === 'reps' ? 'só repetições' : 'carga em kg';
+const midiaDe = e => (e && Array.isArray(e.midia) ? e.midia : []);
+const temMidia = e => midiaDe(e).length > 0 || hasVideo(e);
+function igInfo(url) {
+  try {
+    const u = new URL(String(url).trim());
+    if (!/(^|\.)instagram\.com$/.test(u.hostname)) return null;
+    const m = u.pathname.match(/^\/(?:[\w.]+\/)?(p|reel|reels|tv)\/([\w-]{5,40})/);
+    return m ? { id: m[2] } : null;
+  } catch (e) { return null; }
+}
+// Imagem de capa do exercício: primeira foto, capa do primeiro vídeo ou miniatura do YouTube
+function capaDe(e) {
+  const m = midiaDe(e)[0];
+  if (m) return { p: m.t === 'vid' ? m.poster || null : m.p, vid: m.t === 'vid' };
+  const yt = e && e.video ? ytInfo(e.video) : null;
+  return yt ? { u: `https://i.ytimg.com/vi/${yt.id}/mqdefault.jpg`, vid: true } : null;
+}
+function capaImg(c) {
+  if (!c) return '';
+  if (c.u) return `<img src="${esc(c.u)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`;
+  return c.p ? `<img data-mp="${esc(c.p)}" alt="" decoding="async">` : '';
+}
+function midiaResumo(e) {
+  const ms = midiaDe(e), f = ms.filter(m => m.t === 'img').length, v = ms.filter(m => m.t === 'vid').length + (e && e.video ? 1 : 0);
+  const p = [];
+  if (f) p.push(f + (f === 1 ? ' foto' : ' fotos'));
+  if (v) p.push(v + (v === 1 ? ' vídeo' : ' vídeos'));
+  return p.join(' e ');
+}
+
+// Endereços assinados do Storage: valem 7 dias e ficam guardados, para o navegador reaproveitar o cache.
+const MURL = Object.assign({}, LS.get('midia:urls', {}));
+const murlWant = new Set();
+let murlTimer = null, murlFalhou = 0;
+function midiaHydrate(root) {
+  try { if (!isCloud() || !api.urlsMidia) return; } catch (e) { return; }
+  root = root || document;
+  const now = Date.now();
+  for (const [k, attr] of [['mp', 'src'], ['mpp', 'poster']]) {
+    root.querySelectorAll(`[data-${k}]`).forEach(el => {
+      const p = el.dataset[k], c = MURL[p];
+      if (c && c.falta && c.x > now) { el.classList.add('mfalta'); return; }
+      if (c && !c.falta && c.x > now + 864e5) { if (el.getAttribute(attr) !== c.u) el.setAttribute(attr, c.u); return; }
+      murlWant.add(p);
+    });
+  }
+  if (murlWant.size && !murlTimer && now - murlFalhou > 20000) murlTimer = setTimeout(midiaBuscar, 20);
+}
+async function midiaBuscar() {
+  const ps = [...murlWant]; murlWant.clear();
+  try {
+    const r = await api.urlsMidia(ps), now = Date.now();
+    const vistos = new Set();
+    (r || []).forEach(o => { if (!o || !o.path) return; vistos.add(o.path); MURL[o.path] = o.signedUrl ? { u: o.signedUrl, x: now + 7 * 864e5 - 6e5 } : { falta: true, x: now + 10 * 60e3 }; });
+    ps.forEach(p => { if (!vistos.has(p)) MURL[p] = { falta: true, x: now + 10 * 60e3 }; });
+    for (const k in MURL) if (MURL[k].x < now) delete MURL[k];
+    const guardar = {}; for (const k in MURL) if (!MURL[k].falta && /^https:/.test(MURL[k].u)) guardar[k] = MURL[k];
+    LS.set('midia:urls', guardar);
+  } catch (e) { murlFalhou = Date.now(); }
+  murlTimer = null;
+  midiaHydrate();
+}
+
+// Acha o exercício na ficha em edição (inclui os ainda não salvos) ou na ficha atual
+function findExAny(id) {
+  for (const p of [state.editPlan, state.plan]) {
+    if (!p) continue;
+    for (const t of p.treinos) { const e = t.exercicios.find(x => x.id === id); if (e) return { e, t }; }
+  }
+  return null;
+}
+// Aplica a mudança nas duas cópias da ficha (salva e em edição); grava na hora se o exercício já está salvo
+async function mudarMidia(exId, fn) {
+  let salvo = false;
+  for (const p of [state.plan, state.editPlan]) {
+    if (!p) continue;
+    for (const t of p.treinos) { const e = t.exercicios.find(x => x.id === exId); if (e) { fn(e); if (!e.midia || !e.midia.length) delete e.midia; if (p === state.plan) salvo = true; } }
+  }
+  if (salvo) await persistPlan(); else render();
+  return salvo;
+}
+
+function videoMeta(file) {
+  return new Promise(res => {
+    const url = URL.createObjectURL(file), v = document.createElement('video');
+    let feito = false;
+    const fim = poster => { if (feito) return; feito = true; const r = { d: Math.round(v.duration || 0), w: v.videoWidth || 0, h: v.videoHeight || 0, poster }; v.removeAttribute('src'); v.load(); URL.revokeObjectURL(url); res(r); };
+    v.muted = true; v.playsInline = true; v.preload = 'auto';
+    v.onloadedmetadata = () => { try { v.currentTime = Math.min(0.8, (v.duration || 2) / 3); } catch (e) { fim(null); } };
+    v.onseeked = () => {
+      try {
+        const s = Math.min(1, 720 / Math.max(v.videoWidth || 1, v.videoHeight || 1));
+        const cv = document.createElement('canvas'); cv.width = Math.round(v.videoWidth * s); cv.height = Math.round(v.videoHeight * s);
+        if (!cv.width || !cv.height) { fim(null); return; }
+        cv.getContext('2d').drawImage(v, 0, 0, cv.width, cv.height);
+        cv.toBlob(b => fim(b), 'image/jpeg', 0.8);
+      } catch (e) { fim(null); }
+    };
+    v.onerror = () => fim(null);
+    setTimeout(() => fim(null), 9000);
+    v.src = url; v.load();
+  });
+}
+function imgDims(blob) {
+  return new Promise(res => { const u = URL.createObjectURL(blob), i = new Image(); i.onload = () => { res({ w: i.naturalWidth, h: i.naturalHeight }); URL.revokeObjectURL(u); }; i.onerror = () => { res({ w: 0, h: 0 }); URL.revokeObjectURL(u); }; i.src = u; });
+}
+const extVideo = t => /quicktime/.test(t) ? 'mov' : /webm/.test(t) ? 'webm' : 'mp4';
+let midiaEnviando = 0;
+function midiaStatus(txt) { const el = document.getElementById('mg-st'); if (el) { el.textContent = txt || ''; el.hidden = !txt; } }
+async function midiaEnviar(files, exId) {
+  if (!isCloud() || !files.length) return;
+  if (navigator.onLine === false) { toast('Sem internet: para enviar fotos e vídeos é preciso conexão.'); return; }
+  const dono = uid(); if (!dono) return;
+  midiaEnviando++;
+  let ok = 0;
+  try {
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i], tipo = f.type || '';
+      const n = files.length > 1 ? ` ${i + 1} de ${files.length}` : '';
+      const id = uuid();
+      try {
+        if (/^image\//.test(tipo) || /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name || '')) {
+          midiaStatus(`Preparando a foto${n}…`);
+          const blob = await compressImage(f, 1600, 0.84);
+          if (!blob) throw new Error('Não consegui ler essa foto. Tente outra ou tire um print dela.');
+          const dim = await imgDims(blob), p = `${dono}/${id}.jpg`;
+          midiaStatus(`Enviando a foto${n}…`);
+          await api.enviarMidia(p, blob, 'image/jpeg');
+          await mudarMidia(exId, e => { e.midia = midiaDe(e).concat({ id, t: 'img', p, w: dim.w, h: dim.h }); });
+          ok++;
+        } else if (/^video\//.test(tipo) || /\.(mp4|mov|m4v|webm)$/i.test(f.name || '')) {
+          const mb = f.size / 1048576;
+          if (mb > MIDIA_MAX_MB) { toast(`Vídeo grande demais (${Math.round(mb)} MB). O limite é ${MIDIA_MAX_MB} MB: grave um trecho mais curto, de até uns 30 segundos.`); continue; }
+          midiaStatus(`Preparando o vídeo${n}…`);
+          const meta = await videoMeta(f);
+          const ct = tipo || (/\.mov$/i.test(f.name || '') ? 'video/quicktime' : 'video/mp4');
+          const p = `${dono}/${id}.${extVideo(ct)}`;
+          midiaStatus(`Enviando o vídeo${n} (${mb < 1 ? '<1' : Math.round(mb)} MB)…`);
+          await api.enviarMidia(p, f, ct);
+          let poster = null;
+          if (meta.poster) { try { poster = `${dono}/${id}-capa.jpg`; await api.enviarMidia(poster, meta.poster, 'image/jpeg'); } catch (e) { poster = null; } }
+          const item = { id, t: 'vid', p, w: meta.w, h: meta.h, d: meta.d }; if (poster) item.poster = poster;
+          await mudarMidia(exId, e => { e.midia = midiaDe(e).concat(item); });
+          ok++;
+        } else toast('Escolha uma foto ou um vídeo.');
+      } catch (e) {
+        const m = String((e && e.message) || e || '');
+        toast(isNetErr(e) ? 'A internet caiu no meio do envio. Tente de novo.' : /exceeded|too large|413/i.test(m) ? `Arquivo grande demais (limite de ${MIDIA_MAX_MB} MB).` : /mime|type/i.test(m) ? 'Esse formato de arquivo não é aceito. Use foto JPG/PNG ou vídeo MP4/MOV.' : 'Não consegui enviar: ' + errText(e));
+      }
+    }
+  } finally { midiaEnviando--; midiaStatus(''); }
+  if (ok) {
+    const salvo = !!findEx(exId);
+    toast(salvo ? (ok > 1 ? `${ok} arquivos enviados. O aluno já vê no app.` : 'Enviado. O aluno já vê no app.') : 'Enviado. Salve a ficha para o aluno ver.');
+  }
+  if (vm && vm.exId === exId) openVideo(exId);
+}
+
+function galeriaHtml(e, own, vmUrl) {
+  const ms = midiaDe(e), sl = [];
+  ms.forEach((m, i) => {
+    const r = m.w && m.h ? ` style="aspect-ratio:${m.w} / ${m.h}"` : '';
+    if (m.t === 'img') sl.push(`<figure class="mslide"><img data-mp="${esc(m.p)}" alt="${esc(e.nome)}, foto ${i + 1}"${r} decoding="async"></figure>`);
+    else sl.push(`<figure class="mslide"><video data-mp="${esc(m.p)}"${m.poster ? ` data-mpp="${esc(m.poster)}"` : ''} controls playsinline preload="metadata"${r} aria-label="${esc(e.nome)}, vídeo"></video></figure>`);
+  });
+  if (own && vmUrl) sl.push(`<figure class="mslide"><video src="${vmUrl}" controls playsinline preload="metadata"></video><figcaption>Vídeo salvo só neste celular</figcaption></figure>`);
+  const yt = e.video ? ytInfo(e.video) : null, ig = !yt && e.video ? igInfo(e.video) : null;
+  if (yt) sl.push(`<figure class="mslide"><div class="vframe${yt.tall ? ' tall' : ''}"><iframe src="https://www.youtube-nocookie.com/embed/${yt.id}?playsinline=1&rel=0" title="Vídeo de execução: ${esc(e.nome)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="lazy"></iframe></div></figure>`);
+  else if (ig) sl.push(`<figure class="mslide"><div class="vframe ig"><iframe src="https://www.instagram.com/p/${ig.id}/embed/" title="Vídeo de execução: ${esc(e.nome)}" allow="autoplay; encrypted-media; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe></div></figure>`);
+  else if (e.video) sl.push(`<figure class="mslide mlink"><a class="btn primary" href="${esc(e.video)}" target="_blank" rel="noopener">${PLAY} Abrir vídeo</a><figcaption>Esse link abre fora do app</figcaption></figure>`);
+  if (!sl.length) return '';
+  const nav = sl.length > 1 ? `<div class="mnav"><button type="button" class="mseta" data-action="g-prev" aria-label="Anterior">‹</button><span class="mcount" aria-live="polite">1 de ${sl.length}</span><button type="button" class="mseta" data-action="g-next" aria-label="Próximo">›</button></div>` : '';
+  return `<div class="mgal" tabindex="0" aria-label="Fotos e vídeos de ${esc(e.nome)}">${sl.join('')}</div>${nav}`;
+}
+function galeriaLigar(root) {
+  const g = root.querySelector('.mgal'), c = root.querySelector('.mcount'); if (!g) return;
+  const n = g.children.length;
+  const at = () => Math.round(g.scrollLeft / Math.max(1, g.clientWidth));
+  g.addEventListener('scroll', () => {
+    if (c) c.textContent = `${at() + 1} de ${n}`;
+    g.querySelectorAll('video').forEach((v, i) => { if (!v.paused && v.closest('.mslide') !== g.children[at()]) v.pause(); });
+  }, { passive: true });
+  g.addEventListener('keydown', ev => { if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') { ev.preventDefault(); galeriaIr(ev.key === 'ArrowRight' ? 1 : -1); } });
+}
+function galeriaIr(dir) {
+  const g = vm && vm.el.querySelector('.mgal'); if (!g) return;
+  const n = g.children.length, i = Math.round(g.scrollLeft / Math.max(1, g.clientWidth));
+  const j = Math.max(0, Math.min(n - 1, i + dir));
+  g.scrollTo({ left: j * g.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+function comoFazerHtml(fx, own) {
+  const e = fx.e, t = fx.t, edit = canEditPlan();
+  const gal = galeriaHtml(e, own, vm && vm.url);
+  const vazio = !gal ? `<div class="mvazio"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-9 8"/></svg>
+    <p>${edit ? 'Ainda sem fotos ou vídeos. Mostre a execução: tire uma foto, grave um vídeo curto ou cole um link do YouTube ou Instagram.' : 'Seu personal ainda não colocou fotos ou vídeos deste exercício.'}</p></div>` : '';
+  const dica = e.obs ? `<div class="mdica"><b>${edit ? 'Observação' : 'Dica do personal'}</b><span>${esc(e.obs)}</span></div>` : '';
+  let ger = '';
+  if (edit) {
+    const ms = midiaDe(e);
+    const thumbs = ms.map((m, i) => `<div class="mthumb">
+        ${m.t === 'vid' ? (m.poster ? `<img data-mp="${esc(m.poster)}" alt="">` : '<span class="mvid"></span>') + `<span class="mbadge">${PLAY}${m.d ? ' ' + esc(fmtSeg(m.d)) : ''}</span>` : `<img data-mp="${esc(m.p)}" alt="">`}
+        ${i === 0 ? '<span class="mcapa">Capa</span>' : `<button type="button" class="mmini" data-action="m-capa" data-id="${esc(m.id)}" aria-label="Usar como capa">Pôr capa</button>`}
+        <button type="button" class="mx" data-action="m-del" data-id="${esc(m.id)}" aria-label="Remover ${m.t === 'vid' ? 'vídeo' : 'foto'} ${i + 1}">✕</button>
+      </div>`).join('');
+    ger = `<div class="vsec">
+      <div class="row between gap"><b>Fotos e vídeos</b><span class="small muted">${ms.length ? esc(midiaResumo({ midia: ms })) : 'O aluno vê aqui no app'}</span></div>
+      ${ms.length ? `<div class="mthumbs">${thumbs}</div>` : ''}
+      <div class="mbtns">
+        <label class="btn" for="mg-foto" tabindex="0">${ICO_CAM} Tirar foto</label><input type="file" id="mg-foto" class="sr-only" accept="image/*" capture="environment">
+        <label class="btn" for="mg-video" tabindex="0">${ICO_VID} Gravar vídeo</label><input type="file" id="mg-video" class="sr-only" accept="video/*" capture="environment">
+        <label class="btn" for="mg-gal" tabindex="0">${ICO_GAL} Da galeria</label><input type="file" id="mg-gal" class="sr-only" accept="image/*,video/*" multiple>
+      </div>
+      <p class="small muted" id="mg-st" role="status"${midiaEnviando ? '' : ' hidden'}>${midiaEnviando ? 'Enviando…' : ''}</p>
+      <p class="small muted">Vídeos curtos funcionam melhor: até uns 30 segundos (limite de ${MIDIA_MAX_MB} MB).</p>
+      ${own && vm && vm.url ? '<button type="button" class="btn" data-action="m-subir-local">Enviar o vídeo deste celular para o aluno</button>' : ''}
+    </div>
+    <div class="vsec">
+      <label class="field" for="v-link"><span>Link de vídeo (YouTube ou Instagram)</span><input class="input" id="v-link" inputmode="url" autocomplete="off" placeholder="Cole aqui o link" value="${esc(e.video || '')}"></label>
+      <div class="row gap wrap">
+        <button type="button" class="btn primary grow" data-action="v-save-link">Salvar link</button>
+        ${e.video ? '<button type="button" class="btn danger" data-action="v-del-link">Remover link</button>' : ''}
+      </div>
+      <a class="small" href="${ytSearch(e)}" target="_blank" rel="noopener">Buscar vídeos no YouTube</a>
+    </div>`;
+  } else if (!gal) ger = `<a class="btn" href="${ytSearch(e)}" target="_blank" rel="noopener">Buscar vídeos no YouTube</a>`;
+  return `<div class="box vbox mbox" role="dialog" aria-modal="true" aria-labelledby="v-t" style="${tv(t.id)}">
+    <div class="row gap between" style="align-items:flex-start"><div class="min0"><div class="kicker">Treino ${esc(t.id)} · como fazer</div><h3 id="v-t">${esc(e.nome)}</h3><p class="small muted" style="margin:2px 0 0">${esc(presc(e))} · ${esc(unitTxt(e.unidade))}</p></div><button type="button" class="xbtn" data-action="v-close" aria-label="Fechar">✕</button></div>
+    ${gal || vazio}${dica}${ger}
+  </div>`;
 }
 
 /* ---------- Nuvem: login, sincronização e os dois ambientes ---------- */
@@ -2101,6 +2408,8 @@ const api = window.AXIS_TEST_API || {
   salvarAvaliacao: async row => must(await sb.from('avaliacoes').upsert(row).select().single()),
   apagarAvaliacao: async id => must(await sb.from('avaliacoes').delete().eq('id', id)),
   enviarFoto: async (path, blob) => must(await sb.storage.from('avaliacoes').upload(path, blob, { contentType: 'image/jpeg', upsert: false })),
+  enviarMidia: async (path, blob, type) => must(await sb.storage.from('exercicios').upload(path, blob, { contentType: type, upsert: false, cacheControl: '31536000' })),
+  urlsMidia: async paths => must(await sb.storage.from('exercicios').createSignedUrls(paths, 7 * 86400)),
   urlsFotos: async paths => must(await sb.storage.from('avaliacoes').createSignedUrls(paths, 3600)),
   apagarFotos: async paths => must(await sb.storage.from('avaliacoes').remove(paths)),
   linkCalendario: async novo => must(await sb.rpc('link_calendario', { p_novo: !!novo })),
@@ -3200,8 +3509,31 @@ const actions = {
     if (!raw) { toast('Cole o link do vídeo primeiro.'); return; }
     let url;
     try { url = new URL(/^https?:\/\//i.test(raw) ? raw : 'https://' + raw).href; } catch (e) { toast('Esse link não parece válido.'); return; }
-    if (await setVideoLink(vm.exId, url)) { toast(ytInfo(url) ? 'Vídeo salvo' : 'Link salvo (abre fora do app)'); openVideo(vm.exId); }
+    if (await setVideoLink(vm.exId, url)) { toast(ytInfo(url) || (isCloud() && igInfo(url)) ? 'Vídeo salvo' : 'Link salvo (abre fora do app)'); openVideo(vm.exId); }
   },
+  'm-del': async b => {
+    if (!vm) return;
+    const exId = vm.exId, fx = findExAny(exId), m = fx && midiaDe(fx.e).find(x => x.id === b.dataset.id); if (!m) return;
+    if (!await ask(m.t === 'vid' ? 'Remover o vídeo?' : 'Remover a foto?', `Ela sai de "${fx.e.nome}" e o aluno deixa de ver.`, 'Remover', true)) return;
+    await mudarMidia(exId, e => { e.midia = midiaDe(e).filter(x => x.id !== m.id); });
+    toast(m.t === 'vid' ? 'Vídeo removido' : 'Foto removida'); openVideo(exId);
+  },
+  'm-capa': async b => {
+    if (!vm) return;
+    const exId = vm.exId;
+    await mudarMidia(exId, e => { const ms = midiaDe(e), i = ms.findIndex(x => x.id === b.dataset.id); if (i > 0) e.midia = [ms[i]].concat(ms.filter((_, j) => j !== i)); });
+    toast('Capa trocada'); openVideo(exId);
+  },
+  'm-subir-local': async () => {
+    if (!vm) return;
+    const exId = vm.exId; let own = null;
+    try { own = await VDB.get(exId); } catch (e) { own = null; }
+    if (!own || !own.blob) return;
+    const f = own.blob instanceof File ? own.blob : new File([own.blob], 'video.' + extVideo(own.type || own.blob.type || ''), { type: own.type || own.blob.type || 'video/mp4' });
+    await midiaEnviar([f], exId);
+  },
+  'g-prev': () => galeriaIr(-1),
+  'g-next': () => galeriaIr(1),
   'v-del-link': async () => { if (vm && await setVideoLink(vm.exId, '')) { toast('Link removido'); openVideo(vm.exId); } },
   'v-del-file': async () => {
     if (!vm) return;
@@ -3403,7 +3735,7 @@ document.addEventListener('click', e => {
   if (fn) { e.preventDefault(); fn(b, e); }
 });
 document.addEventListener('keydown', e => {
-  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('label[for="imp"], label[for="v-cam"], label[for="v-file"]')) { e.preventDefault(); document.getElementById(e.target.getAttribute('for')).click(); }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('label[for="imp"], label[for="v-cam"], label[for="v-file"], label[for="mg-foto"], label[for="mg-video"], label[for="mg-gal"]')) { e.preventDefault(); document.getElementById(e.target.getAttribute('for')).click(); }
 });
 document.addEventListener('input', e => {
   const el = e.target;
@@ -3486,6 +3818,7 @@ document.addEventListener('change', async e => {
   if (el.id === 's-tela') { state.settings.telaLigada = el.checked; LS.set('settings', state.settings); syncWakeLock(); return; }
   if (el.id === 's-step') { state.settings.step = +el.value; LS.set('settings', state.settings); return; }
   if ((el.id === 'v-cam' || el.id === 'v-file') && el.files && el.files[0]) { const f = el.files[0]; el.value = ''; saveVideoFile(f); return; }
+  if (['mg-foto', 'mg-video', 'mg-gal'].includes(el.id) && el.files && el.files.length) { const fs = [...el.files]; el.value = ''; if (vm) midiaEnviar(fs, vm.exId); return; }
   if (el.id === 'imp') {
     const f = el.files && el.files[0]; el.value = ''; if (!f) return;
     let obj; try { obj = JSON.parse(await f.text()); } catch (_) { toast('Esse arquivo não é um backup válido.'); return; }

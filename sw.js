@@ -1,5 +1,6 @@
 /* ÁXIS: funciona sem internet depois da primeira abertura */
-const VERSION = 'axis-v14';
+const VERSION = 'axis-v15';
+const MIDIA = 'axis-midia'; // fotos dos exercícios: sobrevivem às trocas de versão
 // Endereço da função de avisos (para o celular confirmar que recebeu a notificação)
 try { importScripts('./config.js'); } catch (e) { /* sem nuvem */ }
 const CFG = self.AXIS_CONFIG || {};
@@ -30,17 +31,29 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== MIDIA).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
 
+async function aparar(c) { const ks = await c.keys(); for (let i = 0; i < ks.length - 300; i++) await c.delete(ks[i]); }
 const timeout = ms => new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms));
 
 self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+
+  // Fotos dos exercícios (Storage do Supabase): guardadas pelo caminho, sem o token, para abrir sem internet na academia.
+  // Vídeos não entram aqui (o navegador pede em pedaços); só as imagens.
+  if (req.destination === 'image' && /\/storage\/v1\/object\/sign\/exercicios\//.test(url.pathname)) {
+    const chave = url.origin + url.pathname;
+    event.respondWith(caches.open(MIDIA).then(c => c.match(chave).then(hit => hit || fetch(req.url, { mode: 'cors', credentials: 'omit' }).then(res => {
+      if (res && res.ok) { c.put(chave, res.clone()); aparar(c); }
+      return res;
+    }).catch(() => fetch(req)))));
+    return;
+  }
   if (url.origin !== self.location.origin) return;
 
   // Página: tenta a versão nova (até 3 s, sinal fraco na academia) e cai para a guardada.

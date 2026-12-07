@@ -3,7 +3,7 @@
 App de treino para celular (PWA) com dois ambientes:
 
 - **Personal:** lista de alunos, ficha de cada um, treinos registrados, evolução, avaliação física (medidas e fotos), recados e convite por link.
-- **Aluno:** ficha montada pelo personal, registro de carga por série, cronômetro de descanso com aviso, vídeos de execução, calendário, recordes, peso corporal, evolução em PDF comentários nos treinos, repetições feitas em cada série, dias de treino no calendário do celular e descanso pelo app Relógio do iPhone.
+- **Aluno:** ficha montada pelo personal, registro de carga por série, cronômetro de descanso com aviso, fotos e vídeos de cada exercício ("Como fazer"), calendário, recordes, peso corporal, evolução em PDF comentários nos treinos, repetições feitas em cada série, dias de treino no calendário do celular e descanso pelo app Relógio do iPhone.
 
 Acesse: https://mpalu03.github.io/meus-treinos/
 
@@ -45,6 +45,12 @@ Se o app estiver na tela perto do fim, o aviso é cancelado e quem toca é o ala
 
 Cada exercício é uma tabela de séries no estilo dos apps de treino mais usados: **Série · Anterior · Kg · Reps · ✓**. A coluna "Anterior" mostra o que foi feito na última vez (tocar nela copia os valores). Os campos vazios mostram uma sugestão (a série anterior de hoje ou a última vez); ao concluir a série com ✓, a sugestão vira o valor e o descanso começa. Dá para adicionar ou tirar séries e abrir uma observação por exercício. O descanso fica numa barra acima do menu, com −15, +15 e Pular.
 
+### Fotos e vídeos dos exercícios
+
+Na ficha do aluno (ou no editor), cada exercício tem **Pôr fotos e vídeos**: o personal tira uma foto, grava um vídeo curto ou escolhe da galeria (várias de uma vez), e pode colar um link do YouTube ou do Instagram, que toca dentro do app. A primeira mídia vira a capa (dá para trocar). O aluno vê a capa na lista do treino e no cartão do treino em andamento; tocando nela abre o **Como fazer**, com as fotos e vídeos lado a lado, a prescrição e a dica do personal.
+
+Fotos são reduzidas para até 1600 px antes do envio; vídeos até 50 MB (recomendado: até uns 30 segundos), com capa tirada do próprio vídeo. Tudo fica no bucket privado `exercicios` do Supabase, na pasta do personal, e só ele e os alunos dele conseguem abrir (endereços assinados de 7 dias). As fotos ficam guardadas no celular para abrir sem internet na academia; vídeos precisam de conexão.
+
 ### Calendário do celular
 
 Cada aluno pode ter dias e horário de treino (definidos por ele ou pelo personal). Em **Perfil** (aluno) ou **Conta** (personal), "Conectar calendário" gera um link secreto que o iPhone, o Google Agenda ou o Outlook assinam. O aluno vê os dias previstos (na ordem da ficha, com lembrete 30 minutos antes), os treinos feitos e as avaliações; o personal vê o mesmo de todos os alunos. Gerar um link novo desliga o antigo.
@@ -53,7 +59,7 @@ Cada aluno pode ter dias e horário de treino (definidos por ele ou pelo persona
 
 Em **Ajustes deste celular → Onde contar o descanso**, a opção "No app Relógio do iPhone" faz o app abrir o atalho **Descanso AXIS** (criado uma vez no app Atalhos, com a ação "Iniciar Timer"), que liga o timer do Relógio com o tempo do descanso. O timer aparece na tela bloqueada e toca o alarme do Relógio.
 
-Os arquivos SQL rodam nesta ordem: `schema.sql`, `avisos.sql`, `admin.sql`, `calendario.sql`.
+Os arquivos SQL rodam nesta ordem: `schema.sql`, `avisos.sql`, `admin.sql`, `calendario.sql`, `midia.sql`.
 
 Configuração no painel do Supabase: **Authentication → URL Configuration → Site URL** = `https://mpalu03.github.io/meus-treinos/`.
 
@@ -69,6 +75,7 @@ Configuração no painel do Supabase: **Authentication → URL Configuration →
 | `supabase/avisos.sql` | Notificação de fim do descanso: inscrições, avisos e jobs |
 | `supabase/admin.sql` | Conta de administrador, cadastro e bloqueio de personais |
 | `supabase/calendario.sql` | Dias de treino e link secreto do calendário |
+| `supabase/midia.sql` | Fotos e vídeos dos exercícios: bucket privado e quem pode ver |
 | `supabase/functions/calendario/` | Gera o calendário (.ics) para iPhone, Google Agenda e Outlook |
 | `supabase/functions/descanso/` | Função que envia as notificações (Web Push, sem dependências) |
 | `vendor/supabase-2.118.0.js` | supabase-js 2.118.0 (login e banco) |

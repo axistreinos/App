@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
+<title>ÁXIS</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Jost:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body style="margin:0;padding:0;background:#f6f3ee;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#f6f3ee;">Confirme o novo endereço da sua conta.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f6f3ee;">
+  <tr><td align="center" style="padding:32px 14px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;">
+      <tr><td align="center" style="padding:0 0 22px;">
+        <div style="font-family:'Cormorant Garamond', Cormorant, Georgia, 'Times New Roman', serif;font-size:38px;line-height:1;letter-spacing:7px;color:#5f6d63;font-weight:500;">ÁXIS</div>
+        <div style="width:72px;height:1px;background:#b49a6a;margin:10px auto 8px;line-height:1px;font-size:1px;">&nbsp;</div>
+        <div style="font-family:Jost, Futura, 'Avenir Next', 'Segoe UI', Helvetica, Arial, sans-serif;font-size:10px;letter-spacing:3.5px;color:#b49a6a;text-transform:uppercase;">Treinos com o seu personal</div>
+      </td></tr>
+      <tr><td style="background:#fffdf9;border:1px solid #e3dcd0;border-radius:18px;padding:34px 30px 30px;">
+        <div style="font-family:Jost, Futura, 'Avenir Next', 'Segoe UI', Helvetica, Arial, sans-serif;font-size:11px;letter-spacing:3px;color:#b49a6a;text-transform:uppercase;margin:0 0 10px;">Troca de e-mail</div>
+        <h1 style="font-family:'Cormorant Garamond', Cormorant, Georgia, 'Times New Roman', serif;font-weight:600;font-size:28px;line-height:1.15;color:#2e3631;margin:0 0 14px;">Confirme o novo e-mail</h1>
+        <div style="font-family:Jost, Futura, 'Avenir Next', 'Segoe UI', Helvetica, Arial, sans-serif;font-size:16px;line-height:1.6;color:#2e3631;"><p style="margin:0;">Confirme <b>{{ .NewEmail }}</b> como o novo e-mail da sua conta no ÁXIS (antes: {{ .Email }}).</p></div>
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:26px 0 22px;">
+          <tr><td align="center" bgcolor="#5f6d63" style="border-radius:999px;background:#5f6d63;">
+            <a href="{{ .ConfirmationURL }}" target="_blank" style="display:inline-block;padding:15px 34px;font-family:Jost, Futura, 'Avenir Next', 'Segoe UI', Helvetica, Arial, sans-serif;font-size:13px;letter-spacing:2.5px;text-transform:uppercase;color:#fffdf9;text-decoration:none;font-weight:500;border-radius:999px;">Confirmar novo e-mail</a>
+          </td></tr>
+        </table>
+        <div style="font-family:Jost, Futura, 'Avenir Next', 'Segoe UI', Helvetica, Arial, sans-serif;font-size:13px;line-height:1.55;color:#747b75;background:#f2e9d8;border-radius:12px;padding:12px 14px;">O link vale por 1 hora. Se você não pediu essa troca, ignore este e-mail e troque sua senha no app.</div>
+        <p style="font-family:Jost, Futura, 'Avenir Next', 'Segoe UI', Helvetica, Arial, sans-serif;font-size:12px;line-height:1.5;color:#747b75;margin:20px 0 0;">Se o botão não abrir, copie e cole este endereço no navegador:<br>
+          <a href="{{ .ConfirmationURL }}" style="color:#7f6738;word-break:break-all;">{{ .ConfirmationURL }}</a></p>
+      </td></tr>
+      <tr><td align="center" style="padding:20px 10px 0;font-family:Jost, Futura, 'Avenir Next', 'Segoe UI', Helvetica, Arial, sans-serif;font-size:12px;line-height:1.6;color:#747b75;">
+        ÁXIS · Treinos com o seu personal<br>
+        <a href="{{ .SiteURL }}" style="color:#7f6738;text-decoration:none;">Abrir o app</a>
+      </td></tr>
+    </table>
+  </td></tr>
+</table>
+</body>
+</html>

@@ -1,5 +1,5 @@
 /* ÁXIS: funciona sem internet depois da primeira abertura */
-const VERSION = 'axis-v17';
+const VERSION = 'axis-v18';
 const MIDIA = 'axis-midia'; // fotos dos exercícios: sobrevivem às trocas de versão
 // Endereço da função de avisos (para o celular confirmar que recebeu a notificação)
 try { importScripts('./config.js'); } catch (e) { /* sem nuvem */ }

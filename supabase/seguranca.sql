@@ -15,7 +15,8 @@ revoke truncate, references, trigger on all tables in schema public from authent
 alter default privileges in schema public revoke all on tables from anon;
 alter default privileges in schema public revoke truncate, references, trigger on tables from authenticated;
 
--- pg_net (requisições HTTP feitas pelo banco) só para o próprio banco, nunca para quem usa a API
+-- pg_net (requisições HTTP feitas pelo banco): tenta tirar o acesso de quem usa a API. No Supabase hospedado
+-- essas permissões são do dono da extensão (supabase_admin) e não mudam; o schema net também não fica exposto na API.
 do $$ begin
   if exists (select 1 from pg_namespace where nspname = 'net') then
     execute 'revoke execute on all functions in schema net from anon, authenticated';

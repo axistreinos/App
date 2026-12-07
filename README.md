@@ -59,7 +59,15 @@ Cada aluno pode ter dias e horário de treino (definidos por ele ou pelo persona
 
 Em **Ajustes deste celular → Onde contar o descanso**, a opção "No app Relógio do iPhone" faz o app abrir o atalho **Descanso AXIS** (criado uma vez no app Atalhos, com a ação "Iniciar Timer"), que liga o timer do Relógio com o tempo do descanso. O timer aparece na tela bloqueada e toca o alarme do Relógio.
 
-Os arquivos SQL rodam nesta ordem: `schema.sql`, `avisos.sql`, `admin.sql`, `calendario.sql`, `midia.sql`, `seguranca.sql`.
+Os arquivos SQL rodam nesta ordem: `schema.sql`, `avisos.sql`, `admin.sql`, `calendario.sql`, `midia.sql`, `seguranca.sql`, `convite_personal.sql`.
+
+### Convite de personal pelo WhatsApp
+
+Em **Personais → + Novo personal**, o admin informa só o nome (o e-mail é opcional) e recebe um link `…/#personal-CÓDIGO` para mandar pelo WhatsApp. A pessoa abre o link, cria a conta com o e-mail dela e confirma o e-mail: na confirmação a conta vira personal sozinha. Quem já tem conta abre o link logado e vira personal na hora (com e-mail confirmado). O link vale 14 dias, serve para uma pessoa só e aparece no painel até ser usado (dá para reenviar, cancelar ou gerar outro).
+
+### E-mails com a cara do app
+
+Os modelos de confirmação de cadastro, nova senha e troca de e-mail estão em `supabase/emails/` (veja o LEIA-ME de lá). Para os e-mails chegarem a qualquer pessoa, o Supabase precisa de um SMTP próprio (Resend, Brevo…); sem isso ele só entrega para a equipe do projeto.
 
 ### Segurança
 
@@ -84,6 +92,8 @@ Configuração no painel do Supabase: **Authentication → URL Configuration →
 | `supabase/admin.sql` | Conta de administrador, cadastro e bloqueio de personais |
 | `supabase/calendario.sql` | Dias de treino e link secreto do calendário |
 | `supabase/midia.sql` | Fotos e vídeos dos exercícios: bucket privado e quem pode ver |
+| `supabase/convite_personal.sql` | Convite de personal por link (WhatsApp), sem e-mail |
+| `supabase/emails/` | Modelos dos e-mails de cadastro, senha e troca de e-mail |
 | `supabase/seguranca.sql` | Reforço de segurança: permissões, limites, convite, acessos e alertas |
 | `tools/atualizar-csp.py` | Recalcula o hash do CSP depois de mudar o script do app |
 | `supabase/functions/calendario/` | Gera o calendário (.ics) para iPhone, Google Agenda e Outlook |

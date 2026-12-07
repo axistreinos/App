@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-JfQ61MOmPzCffltwho9lI5Xp/jNKrfTFYTyLLsxPYFY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://qlksntoamjutmycrqidf.supabase.co https://i.ytimg.com; media-src 'self' blob: https://qlksntoamjutmycrqidf.supabase.co; font-src 'self'; connect-src 'self' https://qlksntoamjutmycrqidf.supabase.co wss://qlksntoamjutmycrqidf.supabase.co https://ntfy.sh; frame-src https://www.youtube-nocookie.com https://www.instagram.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-97XZwIFX4JErNgvHnxqtDZN5Vczlk+k4m7UFJQcGP4I='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://qlksntoamjutmycrqidf.supabase.co https://i.ytimg.com; media-src 'self' blob: https://qlksntoamjutmycrqidf.supabase.co; font-src 'self'; connect-src 'self' https://qlksntoamjutmycrqidf.supabase.co wss://qlksntoamjutmycrqidf.supabase.co https://ntfy.sh; frame-src https://www.youtube-nocookie.com https://www.instagram.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ÁXIS</title>
@@ -538,6 +538,7 @@ body.resting .app { padding-bottom: calc(220px + env(safe-area-inset-bottom)); }
 .edth .pb { right: 2px; bottom: 2px; width: 14px; height: 14px; }
 .edth .pb svg { width: 6px; height: 6px; }
 .edmid .btn svg { width: 16px; height: 16px; }
+.mono { letter-spacing: .08em; font-variant-numeric: tabular-nums; }
 .acclist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .acc { border: 1px solid var(--line); border-radius: 12px; padding: 9px 11px; background: var(--surface); }
 .acc.sus { border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); }
@@ -1667,7 +1668,7 @@ const pushDisponivel = () => !!VAPID && isCloud() && !!state.user;
 const pushAtivo = () => notifState() === 'granted' && !!LS.get('push:ep', null);
 const pushOn = () => pushDisponivel() && state.settings.aviso === 'push' && pushAtivo();
 const restPush = { id: null, infoEnd: 0 };
-const APP_VERSION = 'axis-v17';
+const APP_VERSION = 'axis-v18';
 let swCheckAt = 0;
 function swAtualizar() {
   if (!('serviceWorker' in navigator) || Date.now() - swCheckAt < 5 * 60e3) return;
@@ -2445,7 +2446,7 @@ const api = TEST_API || {
   getSession: async () => (await sb.auth.getSession()).data.session,
   onAuth: cb => sb.auth.onAuthStateChange(cb),
   signIn: async (email, password) => must(await sb.auth.signInWithPassword({ email, password })),
-  signUp: async (email, password, nome) => must(await sb.auth.signUp({ email, password, options: { data: { nome }, emailRedirectTo: APP_URL } })),
+  signUp: async (email, password, nome, extra) => must(await sb.auth.signUp({ email, password, options: { data: Object.assign({ nome }, extra || {}), emailRedirectTo: APP_URL } })),
   signOut: async () => { await sb.auth.signOut(); },
   resetPassword: async email => must(await sb.auth.resetPasswordForEmail(email, { redirectTo: APP_URL })),
   updatePassword: async password => must(await sb.auth.updateUser({ password })),
@@ -2492,6 +2493,9 @@ const api = TEST_API || {
   adminAddPersonal: async (email, nome) => must(await sb.rpc('admin_add_personal', { p_email: email, p_nome: nome })),
   adminStatusPersonal: async (email, ativo) => must(await sb.rpc('admin_status_personal', { p_email: email, p_ativo: ativo })),
   adminRemoverConvite: async email => must(await sb.rpc('admin_remover_convite', { p_email: email })),
+  adminConvitePersonal: async nome => must(await sb.rpc('admin_convite_personal', { p_nome: nome })),
+  adminCancelarConvitePersonal: async codigo => must(await sb.rpc('admin_cancelar_convite_personal', { p_codigo: codigo })),
+  usarConvitePersonal: async codigo => must(await sb.rpc('usar_convite_personal', { p_codigo: codigo })),
   registrarPush: async (endpoint, p256dh, auth) => must(await sb.rpc('registrar_push', { p_endpoint: endpoint, p_p256dh: p256dh, p_auth: auth })),
   removerPush: async endpoint => must(await sb.from('push_inscricoes').delete().eq('endpoint', endpoint)),
   agendarAviso: async row => must(await sb.from('avisos').insert(row)),
@@ -2646,19 +2650,21 @@ function loginEmail(v) {
 }
 function viewCarregando() { return `<div class="card empty"><h2>Carregando…</h2><p>Abrindo sua conta.</p></div>`; }
 function viewLogin() {
-  const conv = LS.get('convite', null);
-  const signup = (state.loginMode || (conv ? 'signup' : 'signin')) === 'signup';
+  const cvp = LS.get('convitePersonal', null);
+  const conv = cvp ? null : LS.get('convite', null);
+  const signup = (state.loginMode || (conv || cvp ? 'signup' : 'signin')) === 'signup';
   const leg = legacyData();
   return `<div class="login">
     <div class="hero"><div class="brand" style="display:inline-flex"><span class="brand-name">ÁXIS</span><span class="brand-rule" aria-hidden="true"></span><span class="brand-sub">Treinos com o seu personal</span></div>
-      <p>${signup ? 'Crie sua conta para acessar a sua ficha.' : 'Entre para acessar seus treinos.'}</p></div>
+      <p>${cvp ? (signup ? 'Crie sua conta de personal.' : 'Entre para ativar sua conta de personal.') : signup ? 'Crie sua conta para acessar a sua ficha.' : 'Entre para acessar seus treinos.'}</p></div>
+    ${cvp ? `<div class="card note small">Você foi convidado(a) para ser <b>personal</b> no ÁXIS. ${signup ? 'Crie a conta com o seu e-mail: vai chegar um link de confirmação e, ao tocar nele, a conta já abre como personal.' : 'Já tem conta? Entre com ela e o convite é aplicado na hora.'}</div>` : ''}
     ${conv ? `<div class="card note small">Você recebeu um convite do seu personal (código <b>${esc(conv)}</b>). Crie sua conta para ver a sua ficha.</div>` : ''}
     <div class="seg" role="group" aria-label="Entrar ou criar conta"><button type="button" data-action="login-mode" data-m="signin" aria-pressed="${!signup}">Entrar</button><button type="button" data-action="login-mode" data-m="signup" aria-pressed="${signup}">Criar conta</button></div>
     <form id="auth-form" class="card stack" novalidate>
       ${signup ? '<label class="field" for="au-nome"><span>Seu nome</span><input class="input" id="au-nome" autocomplete="name" required></label>' : ''}
       <label class="field" for="au-email"><span>${signup ? 'E-mail' : 'E-mail ou usuário'}</span><input class="input" id="au-email" type="${signup ? 'email' : 'text'}" inputmode="email" autocomplete="${signup ? 'email' : 'username'}" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
       <label class="field" for="au-senha"><span>Senha${signup ? ' (mínimo 8 caracteres)' : ''}</span><input class="input" id="au-senha" type="password" autocomplete="${signup ? 'new-password' : 'current-password'}" minlength="${signup ? 8 : 6}" maxlength="72" required></label>
-      ${signup ? `<label class="field" for="au-conv"><span>Código de convite do personal</span><input class="input" id="au-conv" autocomplete="off" autocapitalize="characters" value="${esc(conv || '')}" placeholder="Ex.: 7F3K9QXZ"></label>` : ''}
+      ${signup && !cvp ? `<label class="field" for="au-conv"><span>Código de convite do personal</span><input class="input" id="au-conv" autocomplete="off" autocapitalize="characters" value="${esc(conv || '')}" placeholder="Ex.: 7F3K9QXZ"></label>` : ''}
       <button type="submit" class="btn primary big block" id="au-go">${signup ? 'Criar conta' : 'Entrar'}</button>
       ${!signup ? '<button type="button" class="btn ghost" data-action="forgot">Esqueci minha senha</button>' : ''}
     </form>
@@ -2682,11 +2688,18 @@ function legacyData() {
 }
 
 function grabConvite() {
+  const mp = location.hash.match(/^#personal-([A-Za-z0-9]{6,16})$/);
+  if (mp) {
+    LS.set('convitePersonal', mp[1].toUpperCase()); LS.set('convite', null); state.loginMode = null;
+    try { history.replaceState(null, '', location.pathname); } catch (e) { /* ok */ }
+    if (state.user && state.role !== 'admin') aplicarConvitePersonal().then(() => render());
+    return 'personal';
+  }
   const m = location.hash.match(/^#convite-([A-Za-z0-9]{4,16})$/);
   if (!m) return false;
-  LS.set('convite', m[1].toUpperCase()); state.loginMode = null;
+  LS.set('convite', m[1].toUpperCase()); LS.set('convitePersonal', null); state.loginMode = null;
   try { history.replaceState(null, '', location.pathname); } catch (e) { /* ok */ }
-  return true;
+  return 'aluno';
 }
 async function bootCloud() {
   state.mode = 'cloud';
@@ -2711,11 +2724,37 @@ function resetCloud() {
   Object.assign(state, { admin: null, admOpen: null, busca: '', user: null, profile: null, role: null, me: null, alunos: [], alunoSel: null, cache: {}, resumo: { sessoes: [], comentarios: [], metas: {} }, ctx: null, env: 'aluno', draft: null });
   state.view = 'login';
 }
+// Convite de personal por link: a conta logada vira personal (o banco confere o convite e o e-mail confirmado)
+async function aplicarConvitePersonal() {
+  const cvp = LS.get('convitePersonal', null);
+  if (!cvp || !state.user) return false;
+  try {
+    const r = await api.usarConvitePersonal(cvp) || {};
+    if (r.ok) {
+      LS.set('convitePersonal', null);
+      const prof = await api.profile(state.user.id);
+      if (prof) { state.profile = prof; LS.set('c:profile', prof); if (prof.papel === 'personal' && state.role !== 'personal') { toast('Pronto! Sua conta agora é de personal.'); setTimeout(() => location.reload(), 900); } }
+      return true;
+    }
+    if (r.motivo === 'confirmar') { toast('Confirme seu e-mail (veja a caixa de entrada) para ativar a conta de personal.'); return false; }
+    LS.set('convitePersonal', null);
+    toast(r.motivo === 'expirado' ? 'Esse convite venceu. Peça um novo link ao administrador.' : r.motivo === 'usado' ? 'Esse convite já foi usado por outra conta.' : r.motivo === 'admin' ? 'A conta de administrador não pode virar personal.' : 'Convite de personal não encontrado.');
+  } catch (e) { toast(errText(e)); }
+  return false;
+}
 async function afterLogin(user) {
   state.user = user;
   const cachedProf = LS.get('c:profile', null);
   let prof = cachedProf && cachedProf.id === user.id ? cachedProf : null;
   try { prof = (await api.profile(user.id)) || prof; if (prof) LS.set('c:profile', prof); } catch (e) { /* offline */ }
+  if (LS.get('convitePersonal', null) && prof && prof.papel !== 'admin') {
+    try {
+      const r = await api.usarConvitePersonal(LS.get('convitePersonal', null)) || {};
+      if (r.ok) { LS.set('convitePersonal', null); LS.set('convite', null); prof = (await api.profile(user.id)) || prof; LS.set('c:profile', prof); toast('Pronto! Sua conta agora é de personal.'); }
+      else if (r.motivo === 'confirmar') toast('Confirme seu e-mail (veja a caixa de entrada) para ativar a conta de personal.');
+      else { LS.set('convitePersonal', null); toast(r.motivo === 'expirado' ? 'Esse convite venceu. Peça um novo link ao administrador.' : r.motivo === 'usado' ? 'Esse convite já foi usado por outra conta.' : 'Convite de personal não encontrado.'); }
+    } catch (e) { toast(errText(e)); }
+  }
   state.profile = prof;
   state.role = prof && (prof.papel === 'personal' || prof.papel === 'admin') ? prof.papel : 'aluno';
   if (state.role === 'admin') {
@@ -2991,6 +3030,20 @@ function personalConvite(p) {
   return `Olá, ${String(p.nome || '').split(' ')[0]}! Você foi cadastrado como personal no app ÁXIS. Crie sua conta com o e-mail ${p.email} neste link: ${APP_URL}`;
 }
 const PSTATUS = { ativo: ['Ativo', ''], pendente: ['Aguardando cadastro', ' wait'], bloqueado: ['Bloqueado', ' off'] };
+const conviteLink = cv => `${APP_URL}#personal-${cv.codigo}`;
+const conviteValidade = cv => { const d = new Date(cv.expira_em); return isNaN(d) ? '' : `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}`; };
+function conviteMsgPersonal(cv) {
+  return `Olá, ${String(cv.nome || '').split(' ')[0]}! Você foi convidado(a) para ser personal no app ÁXIS. Toque no link para criar sua conta (vale até ${conviteValidade(cv)}): ${conviteLink(cv)}`;
+}
+function conviteSheet(cv) {
+  openSheet(`<div class="stack">
+    <div class="row gap between"><h3>Convite pronto</h3><button type="button" class="xbtn" data-action="sheet-close" aria-label="Fechar">✕</button></div>
+    <p class="small">Envie para <b>${esc(cv.nome)}</b>. O link vale até <b>${esc(conviteValidade(cv))}</b> e só pode ser usado por uma pessoa.</p>
+    <a class="btn primary big block" href="https://wa.me/?text=${encodeURIComponent(conviteMsgPersonal(cv))}" target="_blank" rel="noopener noreferrer">Enviar pelo WhatsApp</a>
+    <button type="button" class="btn block" data-action="adm-cv-copiar" data-c="${esc(cv.codigo)}">Copiar mensagem</button>
+    <p class="small muted">Código do convite: <b class="mono">${esc(cv.codigo)}</b>. A pessoa precisa confirmar o e-mail para a conta virar personal.</p>
+  </div>`);
+}
 function adminAlunoRow(a) {
   const info = [a.objetivo, a.ultimo ? `último treino ${relData(a.ultimo)}` : 'ainda não treinou pelo app', a.semana ? `${a.semana} na semana` : '', a.mes ? `${a.mes} no mês` : '', a.avaliacao ? `avaliação ${relData(a.avaliacao)}` : ''].filter(Boolean).join(' · ');
   return `<div class="arow"><div class="grow"><b>${esc(a.nome)}</b><small>${esc(info)}</small></div>
@@ -3000,8 +3053,19 @@ function viewAdmin() {
   const d = state.admin;
   let html = `<div class="row between gap" style="margin-bottom:12px"><div><div class="kicker" style="color:var(--gold)">Administrador</div><h2 class="dtitle">Personais</h2></div><button type="button" class="btn primary" data-action="adm-novo">+ Novo personal</button></div>`;
   if (!d) return html + `<div class="card empty"><p>${state.syncErr === 'offline' ? 'Sem internet. Conecte para ver o painel.' : 'Carregando o painel…'}</p></div>`;
-  const ps = d.personais || [];
-  if (!ps.length) return html + emptyBlock('Nenhum personal ainda', 'Cadastre o primeiro personal com o nome e o e-mail. Ele cria a conta com esse e-mail e já entra como personal.', 'Cadastrar personal', 'adm-novo');
+  const ps = d.personais || [], cvs = d.convites || [];
+  const cvCard = cv => {
+    const aberto = state.admOpen === 'cv:' + cv.codigo;
+    return `<div class="card pcard"><button type="button" class="acard" data-action="adm-open" data-email="cv:${esc(cv.codigo)}" aria-expanded="${aberto}" style="${tv(avHue(cv.nome))}">
+      <span class="av">${initial(cv.nome)}</span>
+      <span class="grow"><b>${esc(cv.nome)}</b><small>Convite por link${cv.vencido ? ' · venceu' : ' · vale até ' + esc(conviteValidade(cv))}</small><small>Ainda não criou a conta</small></span>
+      <span class="pill wait">${cv.vencido ? 'Convite vencido' : 'Convite enviado'}</span></button>
+      ${aberto ? `<div class="pbody">${cv.vencido ? `<p class="small">O link venceu. Gere um novo e envie de novo.</p><div class="row gap"><button type="button" class="btn sm primary grow" data-action="adm-cv-renovar" data-c="${esc(cv.codigo)}">Gerar novo link</button><button type="button" class="btn sm danger grow" data-action="adm-cv-cancelar" data-c="${esc(cv.codigo)}">Apagar</button></div>`
+        : `<a class="btn primary" href="https://wa.me/?text=${encodeURIComponent(conviteMsgPersonal(cv))}" target="_blank" rel="noopener noreferrer">Enviar pelo WhatsApp</a>
+          <div class="row gap"><button type="button" class="btn sm grow" data-action="adm-cv-copiar" data-c="${esc(cv.codigo)}">Copiar mensagem</button><button type="button" class="btn sm danger grow" data-action="adm-cv-cancelar" data-c="${esc(cv.codigo)}">Cancelar convite</button></div>`}</div>` : ''}</div>`;
+  };
+  const cvHtml = cvs.length ? `<h3 class="sec" style="margin-top:4px">Convites por link</h3><div class="stack" style="margin-bottom:14px">${cvs.map(cvCard).join('')}</div>` : '';
+  if (!ps.length) return html + cvHtml + (cvs.length ? '' : emptyBlock('Nenhum personal ainda', 'Convide o primeiro personal: informe o nome e envie o link pelo WhatsApp. Ele cria a conta com o e-mail dele e já entra como personal.', 'Convidar personal', 'adm-novo'));
   const todos = ps.flatMap(alunosReais);
   html += `<div class="card" style="margin-bottom:12px"><div class="sumgrid" style="grid-template-columns:repeat(3,1fr)">
     <div class="stat"><small>Personais ativos</small><b>${ps.filter(p => p.status === 'ativo').length}</b></div>
@@ -3032,7 +3096,7 @@ function viewAdmin() {
       <span class="grow"><b>${esc(p.nome)}</b><small>${esc(p.email)}</small><small>${esc(resumo)}</small></span>
       <span class="pill${cls}">${st}</span></button>${body}</div>`;
   };
-  html += `<div class="stack">${vis.map(card).join('') || '<p class="muted">Nada encontrado.</p>'}</div>`;
+  html += cvHtml + (cvs.length ? '<h3 class="sec">Personais</h3>' : '') + `<div class="stack">${vis.map(card).join('') || '<p class="muted">Nada encontrado.</p>'}</div>`;
   html += `<p class="small muted" style="margin-top:10px">Atualizado ${esc(fmtQuando(d.gerado_em))}.</p><button type="button" class="btn ghost block" data-action="refresh" style="margin-top:6px">Atualizar</button>`;
   return html;
 }
@@ -3077,8 +3141,17 @@ function viewAdminConta() {
 }
 async function adminNovoSubmit() {
   const nome = ($('#np-nome').value || '').trim(), email = ($('#np-email').value || '').trim().toLowerCase();
-  if (!nome) { toast('Informe o nome'); return; }
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast('Informe um e-mail válido'); return; }
+  if (!nome) { toast('Informe o nome'); $('#np-nome').focus(); return; }
+  if (!email) {
+    const btn = $('#np-go'); if (btn) btn.disabled = true;
+    try {
+      const cv = await api.adminConvitePersonal(nome);
+      await loadAdmin(false); state.admOpen = 'cv:' + cv.codigo; render();
+      conviteSheet(cv);
+    } catch (e) { toast(errText(e)); if (btn) btn.disabled = false; }
+    return;
+  }
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast('Esse e-mail não parece válido. Confira ou deixe em branco para gerar um link.'); return; }
   const btn = $('#np-go'); if (btn) btn.disabled = true;
   try {
     const r = await api.adminAddPersonal(email, nome);
@@ -3094,10 +3167,27 @@ const adminActions = {
     openSheet(`<form id="np-form" class="stack" novalidate>
       <div class="row gap between"><h3>Novo personal</h3><button type="button" class="xbtn" data-action="sheet-close" aria-label="Fechar">✕</button></div>
       <label class="field" for="np-nome"><span>Nome</span><input class="input" id="np-nome" autocomplete="off" required></label>
-      <label class="field" for="np-email"><span>E-mail</span><input class="input" id="np-email" type="email" inputmode="email" autocomplete="off" autocapitalize="none" required placeholder="O mesmo que ele vai usar para entrar"></label>
-      <p class="small muted">A pessoa cria a conta no app com esse e-mail e já entra como personal. Se já tiver conta, vira personal na hora.</p>
-      <button type="submit" id="np-go" class="btn primary big block">Cadastrar personal</button>
+      <label class="field" for="np-email"><span>E-mail (opcional)</span><input class="input" id="np-email" type="email" inputmode="email" autocomplete="off" autocapitalize="none" placeholder="Pode deixar em branco"></label>
+      <p class="small muted"><b>Sem e-mail:</b> o app gera um link de convite para mandar pelo WhatsApp. A pessoa cria a conta com o e-mail dela, confirma e já entra como personal.<br><b>Com e-mail:</b> quem criar a conta com esse e-mail (e confirmar) entra como personal.</p>
+      <button type="submit" id="np-go" class="btn primary big block">Criar convite</button>
     </form>`);
+  },
+  'adm-cv-copiar': async b => {
+    const cv = ((state.admin || {}).convites || []).find(x => x.codigo === b.dataset.c); if (!cv) return;
+    try { await navigator.clipboard.writeText(conviteMsgPersonal(cv)); toast('Mensagem copiada.'); } catch (e) { toast('Não consegui copiar. Use o botão do WhatsApp.'); }
+  },
+  'adm-cv-cancelar': async b => {
+    const cv = ((state.admin || {}).convites || []).find(x => x.codigo === b.dataset.c); if (!cv) return;
+    if (!await ask(cv.vencido ? 'Apagar o convite?' : 'Cancelar o convite?', `O link enviado para ${cv.nome} para de funcionar.`, cv.vencido ? 'Apagar' : 'Cancelar convite', true)) return;
+    try { await api.adminCancelarConvitePersonal(cv.codigo); state.admOpen = null; await loadAdmin(false); toast('Convite cancelado'); } catch (e) { toast(errText(e)); }
+  },
+  'adm-cv-renovar': async b => {
+    const cv = ((state.admin || {}).convites || []).find(x => x.codigo === b.dataset.c); if (!cv) return;
+    try {
+      const novo = await api.adminConvitePersonal(cv.nome);
+      await api.adminCancelarConvitePersonal(cv.codigo);
+      await loadAdmin(false); state.admOpen = 'cv:' + novo.codigo; render(); conviteSheet(novo);
+    } catch (e) { toast(errText(e)); }
   },
   'adm-copiar': async b => {
     const p = ((state.admin || {}).personais || []).find(x => x.email === b.dataset.email); if (!p) return;
@@ -3455,7 +3545,7 @@ const cloudActions = {
 };
 
 async function authSubmit() {
-  const signup = (state.loginMode || (LS.get('convite', null) ? 'signup' : 'signin')) === 'signup';
+  const signup = (state.loginMode || (LS.get('convite', null) || LS.get('convitePersonal', null) ? 'signup' : 'signin')) === 'signup';
   const bruto = ($('#au-email').value || '').trim(), senha = $('#au-senha').value || '';
   const email = signup ? (/\S+@\S+\.\S+/.test(bruto) ? bruto : null) : loginEmail(bruto);
   if (!email) { toast(signup ? 'Digite um e-mail válido.' : bruto ? 'Confira o e-mail ou o usuário.' : 'Digite seu e-mail ou usuário.'); $('#au-email').focus(); return; }
@@ -3466,9 +3556,10 @@ async function authSubmit() {
     if (signup) {
       const nome = ($('#au-nome').value || '').trim();
       if (!nome) { toast('Digite seu nome.'); btn.disabled = false; btn.textContent = 'Criar conta'; $('#au-nome').focus(); return; }
-      const conv = ($('#au-conv').value || '').trim().toUpperCase();
+      const cvp = LS.get('convitePersonal', null);
+      const conv = cvp || !$('#au-conv') ? '' : ($('#au-conv').value || '').trim().toUpperCase();
       if (conv) LS.set('convite', conv);
-      const r = await api.signUp(email, senha, nome);
+      const r = await api.signUp(email, senha, nome, cvp ? { convite_personal: cvp } : null);
       if (!r || !r.session) {
         state.loginMode = 'signin'; render();
         openSheet(`<h3>Confirme seu e-mail</h3><p>Enviamos um link de confirmação para <b>${esc(email)}</b>. Abra o e-mail, toque no link e depois volte aqui para entrar.</p><button type="button" class="btn primary" data-action="sheet-close">Entendi</button>`);
@@ -3969,7 +4060,7 @@ function readHash() {
   const h = location.hash.replace('#', '');
   const A = ['treino', 'historico', 'evolucao', 'ficha'], P = ['alunos', 'aluno', 'recados', 'conta'];
   if (!isCloud()) { state.view = A.includes(h) ? h : 'treino'; return; }
-  if (grabConvite() && state.user && state.role === 'aluno' && !state.me) { state.view = 'convite'; return; }
+  if (grabConvite() === 'aluno' && state.user && state.role === 'aluno' && !state.me) { state.view = 'convite'; return; }
   if (!state.user) { state.view = state.view === 'carregando' ? 'carregando' : 'login'; return; }
   if (state.role === 'admin') { state.env = 'admin'; state.view = ['admin', 'conta'].includes(h) ? h : 'admin'; return; }
   if (state.role !== 'personal' && !state.me) { state.view = 'convite'; return; }

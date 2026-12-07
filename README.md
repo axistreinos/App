@@ -18,7 +18,7 @@ Depois da primeira abertura o app funciona sem internet.
 
 Login e sincronização usam o [Supabase](https://supabase.com) (projeto `qlksntoamjutmycrqidf`). O app funciona sem internet: o que for registrado offline fica numa fila e é enviado quando a conexão volta.
 
-- **Administrador (login mestre):** conta sem treinos que vê todos os personais e os alunos de cada um, cadastra novos personais e bloqueia ou libera o acesso deles. Quem é administrador fica na tabela `admins` (só por SQL).
+- **Administrador (login mestre):** conta sem treinos que vê todos os personais e os alunos de cada um, cadastra novos personais e bloqueia ou libera o acesso deles. Entra com **usuário e senha** (usuário `admin`), sem e-mail de ninguém: é uma conta compartilhada, e quem estiver nela troca a senha em **Conta → Trocar senha**. Por dentro, o usuário vira o e-mail interno `admin@axis.example.com`, listado na tabela `admins` (só por SQL).
 - **Personal:** o administrador cadastra o nome e o e-mail; a pessoa cria a conta com esse e-mail e já entra como personal (se já tinha conta, vira personal na hora). Personal bloqueado perde o acesso aos alunos, sem apagar nada.
 - O personal cadastra o aluno e envia o convite (link ou código). Ao criar a conta pelo link, a conta do aluno já fica ligada à ficha.
 - Quem pode ver e alterar o quê é garantido pelas regras do banco (Row Level Security), em `supabase/schema.sql`. O aluno só vê os próprios dados; só o personal dele altera a ficha e as avaliações.

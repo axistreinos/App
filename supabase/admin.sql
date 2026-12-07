@@ -10,7 +10,11 @@ create table if not exists public.admins (
 );
 alter table public.admins enable row level security;
 revoke all on public.admins from anon, authenticated;
-insert into public.admins (email) values ('palu.matheus+admin@gmail.com') on conflict do nothing;
+-- O administrador é uma conta por USUÁRIO (compartilhável), não ligada a uma pessoa: o app transforma o usuário
+-- "admin" no e-mail interno admin@axis.example.com (domínio reservado, não recebe e-mail).
+-- A conta é criada direto no banco (auth.users + auth.identities, senha só como hash bcrypt) e a senha é trocada no app,
+-- em Conta → Trocar senha. Ninguém cria conta com esse domínio pela tela de cadastro.
+insert into public.admins (email) values ('admin@axis.example.com') on conflict do nothing;
 
 -- ---------------------------------------------------------------------------
 -- Personais liberados pelo administrador

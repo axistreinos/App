@@ -1595,7 +1595,7 @@ const pushDisponivel = () => !!VAPID && isCloud() && !!state.user;
 const pushAtivo = () => notifState() === 'granted' && !!LS.get('push:ep', null);
 const pushOn = () => pushDisponivel() && state.settings.aviso === 'push' && pushAtivo();
 const restPush = { id: null, infoEnd: 0 };
-const APP_VERSION = 'axis-v15';
+const APP_VERSION = 'axis-v16';
 let swCheckAt = 0;
 function swAtualizar() {
   if (!('serviceWorker' in navigator) || Date.now() - swCheckAt < 5 * 60e3) return;
@@ -2353,7 +2353,7 @@ const uuid = () => { try { return crypto.randomUUID(); } catch (e) { return 'xxx
 function must(r) { if (r && r.error) throw r.error; return r ? r.data : null; }
 function errText(e) {
   const m = String((e && (e.message || e.error_description)) || e || '');
-  if (/Invalid login credentials/i.test(m)) return 'E-mail ou senha incorretos.';
+  if (/Invalid login credentials/i.test(m)) return 'E-mail, usuário ou senha incorretos.';
   if (/Email not confirmed/i.test(m)) return 'Confirme seu e-mail antes de entrar (veja a caixa de entrada).';
   if (/already registered|already been registered/i.test(m)) return 'Já existe uma conta com esse e-mail. Use "Entrar".';
   if (/Password should be at least/i.test(m)) return 'A senha precisa ter pelo menos 6 caracteres.';
@@ -2558,7 +2558,17 @@ function fmtQuando(iso) {
   return fmtDM(k) + ' ' + hm;
 }
 
-/* ---------- Login ---------- */
+/* ---------- Login ----------
+   Contas por usuário (ex.: a do administrador, compartilhada): o Supabase só entra com e-mail, então o usuário
+   vira um e-mail interno <usuario>@axis.example.com (domínio reservado, não recebe e-mail). Ninguém cria conta assim pelo app. */
+const USUARIO_DOM = 'axis.example.com';
+const ehUsuario = e => !!e && String(e).toLowerCase().endsWith('@' + USUARIO_DOM);
+const exibirLogin = e => (ehUsuario(e) ? String(e).split('@')[0] : e || '');
+function loginEmail(v) {
+  v = String(v || '').trim();
+  if (v.includes('@')) return /\S+@\S+\.\S+/.test(v) ? v : null;
+  return /^[a-z0-9._-]{3,32}$/i.test(v) ? v.toLowerCase() + '@' + USUARIO_DOM : null;
+}
 function viewCarregando() { return `<div class="card empty"><h2>Carregando…</h2><p>Abrindo sua conta.</p></div>`; }
 function viewLogin() {
   const conv = LS.get('convite', null);
@@ -2571,7 +2581,7 @@ function viewLogin() {
     <div class="seg" role="group" aria-label="Entrar ou criar conta"><button type="button" data-action="login-mode" data-m="signin" aria-pressed="${!signup}">Entrar</button><button type="button" data-action="login-mode" data-m="signup" aria-pressed="${signup}">Criar conta</button></div>
     <form id="auth-form" class="card stack" novalidate>
       ${signup ? '<label class="field" for="au-nome"><span>Seu nome</span><input class="input" id="au-nome" autocomplete="name" required></label>' : ''}
-      <label class="field" for="au-email"><span>E-mail</span><input class="input" id="au-email" type="email" inputmode="email" autocomplete="email" required></label>
+      <label class="field" for="au-email"><span>${signup ? 'E-mail' : 'E-mail ou usuário'}</span><input class="input" id="au-email" type="${signup ? 'email' : 'text'}" inputmode="email" autocomplete="${signup ? 'email' : 'username'}" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
       <label class="field" for="au-senha"><span>Senha${signup ? ' (mínimo 6 caracteres)' : ''}</span><input class="input" id="au-senha" type="password" autocomplete="${signup ? 'new-password' : 'current-password'}" minlength="6" required></label>
       ${signup ? `<label class="field" for="au-conv"><span>Código de convite do personal</span><input class="input" id="au-conv" autocomplete="off" autocapitalize="characters" value="${esc(conv || '')}" placeholder="Ex.: 7F3K9QXZ"></label>` : ''}
       <button type="submit" class="btn primary big block" id="au-go">${signup ? 'Criar conta' : 'Entrar'}</button>
@@ -2588,7 +2598,7 @@ function viewConvite() {
       <label class="field" for="cv-code"><span>Código de convite</span><input class="input" id="cv-code" autocomplete="off" autocapitalize="characters" value="${esc(LS.get('convite', '') || '')}" placeholder="Ex.: 7F3K9QXZ"></label>
       <button type="submit" class="btn primary big block">Continuar</button>
     </form>
-    <button type="button" class="btn ghost" data-action="logout">Sair da conta ${esc(state.user ? state.user.email : '')}</button>
+    <button type="button" class="btn ghost" data-action="logout">Sair da conta ${esc(state.user ? exibirLogin(state.user.email) : '')}</button>
   </div>`;
 }
 function legacyData() {
@@ -2664,7 +2674,7 @@ async function afterLogin(user) {
   pushRefresh();
 }
 async function askNewPassword() {
-  const m = openSheet(`<form id="pw-form" class="stack"><h3>Nova senha</h3><p class="small muted">Digite a nova senha da sua conta.</p>
+  const m = openSheet(`<form id="pw-form" class="stack"><h3>Nova senha</h3><p class="small muted">${state.role === 'admin' ? 'A conta de administrador é compartilhada: avise a nova senha para quem precisa do acesso.' : 'Digite a nova senha da sua conta.'}</p>
     <label class="field" for="pw-new"><span>Nova senha (mínimo 6 caracteres)</span><input class="input" id="pw-new" type="password" autocomplete="new-password" minlength="6"></label>
     <div class="row gap end"><button type="button" class="btn" data-action="sheet-close">Cancelar</button><button type="submit" class="btn primary">Salvar senha</button></div></form>`);
   return m;
@@ -2809,9 +2819,10 @@ function contaCard() {
   const pend = outbox().length;
   return `<div class="card stack">
     <label class="field" for="pf-nome"><span>Seu nome</span><input class="input" id="pf-nome" value="${esc(p.nome || '')}" autocomplete="name"></label>
-    <p class="small muted">${esc(state.user ? state.user.email : '')} · ${state.role === 'admin' ? 'conta de administrador' : state.role === 'personal' ? 'conta de personal' : 'conta de aluno'}</p>
+    <p class="small muted">${state.user && ehUsuario(state.user.email) ? 'Usuário <b>' + esc(exibirLogin(state.user.email)) + '</b>' : esc(state.user ? state.user.email : '')} · ${state.role === 'admin' ? 'conta de administrador' : state.role === 'personal' ? 'conta de personal' : 'conta de aluno'}</p>
     ${pend ? `<p class="small" style="color:var(--bad)">${pend} ${pend === 1 ? 'alteração ainda não enviada' : 'alterações ainda não enviadas'} (sem internet).</p>` : ''}
-    <div class="row gap wrap"><button type="button" class="btn grow" data-action="salvar-nome">Salvar nome</button><button type="button" class="btn danger grow" data-action="logout">Sair da conta</button></div>
+    <div class="row gap wrap"><button type="button" class="btn grow" data-action="salvar-nome">Salvar nome</button><button type="button" class="btn grow" data-action="trocar-senha">Trocar senha</button></div>
+    <button type="button" class="btn danger" data-action="logout">Sair da conta</button>
   </div>`;
 }
 function viewConta() {
@@ -2953,6 +2964,7 @@ function viewAdmin() {
 function viewAdminConta() {
   return `<div style="margin-bottom:12px"><div class="kicker" style="color:var(--gold)">Administrador</div><h2 class="dtitle">Conta</h2></div>
     ${contaCard()}
+    ${state.user && ehUsuario(state.user.email) ? '<div class="card note small" style="margin-top:12px">Esta conta é compartilhada: quem tiver o usuário e a senha entra como administrador. Quando alguém não precisar mais do acesso, use <b>Trocar senha</b> e avise a nova senha a quem continua.</div>' : ''}
     <h3 class="sec">Como cadastrar um personal</h3>
     <div class="card small stack"><p>1. Em <b>Personais</b>, toque em <b>+ Novo personal</b> e informe o nome e o e-mail.</p><p>2. Envie o convite pelo WhatsApp. O personal cria a conta com esse e-mail e já entra como personal.</p><p>3. Se a pessoa já tinha conta no app, ela vira personal na hora (basta abrir o app de novo).</p><p>Bloquear tira o acesso do personal aos alunos, sem apagar nada. Os alunos continuam usando o app.</p></div>`;
 }
@@ -3183,15 +3195,18 @@ async function editAlunoSubmit() {
 }
 const cloudActions = {
   'login-mode': b => { state.loginMode = b.dataset.m; render(); },
+  'trocar-senha': () => { askNewPassword(); setTimeout(() => { const i = $('#pw-new'); if (i) i.focus(); }, 60); },
   forgot: async () => {
-    const email = ($('#au-email') && $('#au-email').value || '').trim();
-    if (!email) { toast('Digite seu e-mail no campo acima e toque de novo.'); return; }
+    const bruto = ($('#au-email') && $('#au-email').value || '').trim();
+    if (!bruto) { toast('Digite seu e-mail no campo acima e toque de novo.'); return; }
+    const email = loginEmail(bruto);
+    if (!email || ehUsuario(email)) { toast(email ? 'Conta de usuário não recupera senha por e-mail. Quem já entra nela troca a senha em Conta.' : 'Digite um e-mail válido.'); return; }
     try { await api.resetPassword(email); toast('Enviamos um link para criar uma nova senha. Veja seu e-mail.'); }
     catch (e) { toast(errText(e)); }
   },
   logout: async () => {
     const pend = outbox().length;
-    if (!await ask('Sair da conta?', pend ? `Há ${pend} alterações que ainda não foram enviadas e serão perdidas.` : 'Você vai precisar do e-mail e da senha para entrar de novo.', 'Sair', true)) return;
+    if (!await ask('Sair da conta?', pend ? `Há ${pend} alterações que ainda não foram enviadas e serão perdidas.` : state.user && ehUsuario(state.user.email) ? 'Você vai precisar do usuário e da senha para entrar de novo.' : 'Você vai precisar do e-mail e da senha para entrar de novo.', 'Sair', true)) return;
     avisoCancelar();
     const ep = LS.get('push:ep', null); if (ep) { try { await api.removerPush(ep); } catch (e) { /* ok */ } }
     try { await api.signOut(); } catch (e) { /* ok */ }
@@ -3333,8 +3348,10 @@ const cloudActions = {
 
 async function authSubmit() {
   const signup = (state.loginMode || (LS.get('convite', null) ? 'signup' : 'signin')) === 'signup';
-  const email = ($('#au-email').value || '').trim(), senha = $('#au-senha').value || '';
-  if (!email || !/\S+@\S+\.\S+/.test(email)) { toast('Digite um e-mail válido.'); $('#au-email').focus(); return; }
+  const bruto = ($('#au-email').value || '').trim(), senha = $('#au-senha').value || '';
+  const email = signup ? (/\S+@\S+\.\S+/.test(bruto) ? bruto : null) : loginEmail(bruto);
+  if (!email) { toast(signup ? 'Digite um e-mail válido.' : bruto ? 'Confira o e-mail ou o usuário.' : 'Digite seu e-mail ou usuário.'); $('#au-email').focus(); return; }
+  if (signup && ehUsuario(email)) { toast('Use o seu e-mail para criar a conta.'); $('#au-email').focus(); return; }
   if (senha.length < 6) { toast('A senha precisa ter pelo menos 6 caracteres.'); $('#au-senha').focus(); return; }
   const btn = $('#au-go'); btn.disabled = true; btn.textContent = 'Aguarde…';
   try {

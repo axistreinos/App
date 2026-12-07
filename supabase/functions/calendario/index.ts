@@ -21,7 +21,9 @@ Deno.serve(async req => {
     headers: {
       'Content-Type': 'text/calendar; charset=utf-8',
       'Content-Disposition': 'inline; filename="axis.ics"',
-      'Cache-Control': 'public, max-age=300',
+      'Cache-Control': 'private, max-age=300',
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'no-referrer',
     },
   });
 });

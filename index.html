@@ -2,6 +2,8 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-JfQ61MOmPzCffltwho9lI5Xp/jNKrfTFYTyLLsxPYFY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://qlksntoamjutmycrqidf.supabase.co https://i.ytimg.com; media-src 'self' blob: https://qlksntoamjutmycrqidf.supabase.co; font-src 'self'; connect-src 'self' https://qlksntoamjutmycrqidf.supabase.co wss://qlksntoamjutmycrqidf.supabase.co https://ntfy.sh; frame-src https://www.youtube-nocookie.com https://www.instagram.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ÁXIS</title>
 <meta name="description" content="Ficha de treino com registro de cargas, descanso e evolução em PDF.">
@@ -536,6 +538,10 @@ body.resting .app { padding-bottom: calc(220px + env(safe-area-inset-bottom)); }
 .edth .pb { right: 2px; bottom: 2px; width: 14px; height: 14px; }
 .edth .pb svg { width: 6px; height: 6px; }
 .edmid .btn svg { width: 16px; height: 16px; }
+.acclist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.acc { border: 1px solid var(--line); border-radius: 12px; padding: 9px 11px; background: var(--surface); }
+.acc.sus { border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); }
+.sus-m { color: var(--bad); margin-top: 2px; }
 nav.tabs .badge.n { width: auto; min-width: 17px; height: 17px; padding: 0 4px; font-size: 10px; color: #fff; display: inline-flex; align-items: center; justify-content: center; right: calc(50% - 24px); top: 2px; }
 </style>
 </head>
@@ -566,8 +572,19 @@ nav.tabs .badge.n { width: auto; min-width: 17px; height: 17px; padding: 0 4px; 
 <script src="vendor/supabase-2.118.0.js"></script>
 <script src="vendor/jspdf.umd.min.js"></script>
 <script>
+/*FRAME-GUARD*/
+// Não roda dentro de moldura (iframe) de outro site: evita cliques disfarçados (clickjacking).
+// O GitHub Pages não deixa mandar o cabeçalho X-Frame-Options, então a proteção é feita aqui.
+if (window.top !== window.self) {
+  try { window.top.location.replace(window.self.location.href); } catch (e) { /* a outra página bloqueou: só esconde */ }
+  document.documentElement.style.display = 'none';
+  throw new Error('ÁXIS aberto dentro de outra página');
+}
+/*/FRAME-GUARD*/
 (() => {
 'use strict';
+// Gancho dos testes automáticos: só vale um objeto de verdade (um elemento HTML com esse id não ativa nada)
+const TEST_API = (() => { const t = window.AXIS_TEST_API; return t && typeof t === 'object' && !(typeof Node !== 'undefined' && t instanceof Node) ? t : null; })();
 const LOCAL_ONLY = true;
 
 /* ---------- Ficha original (transcrita da ficha da academia) ---------- */
@@ -654,7 +671,7 @@ function parseNum(s) {
 }
 const newId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const SAFE_ID = /^[A-Za-z0-9_\-.~:@+]{1,120}$/;
-const tv = id => `--t:var(--t${id}, var(--accent));--t-soft:var(--t${id}-soft, var(--surface-2));--t-on:var(--t${id}-on, #fff)`;
+const tv = v => { const id = String(v == null ? '' : v).replace(/[^A-Za-z0-9_-]/g, ''); return `--t:var(--t${id}, var(--accent));--t-soft:var(--t${id}-soft, var(--surface-2));--t-on:var(--t${id}-on, #fff)`; };
 const slug = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48);
 
 const LS = {
@@ -662,15 +679,69 @@ const LS = {
   set(k, v) { try { if (v == null) localStorage.removeItem('mt:' + k); else localStorage.setItem('mt:' + k, JSON.stringify(v)); return true; } catch (e) { return false; } }
 };
 
+/* ---------- Defesa: dados que vêm de outra conta (ficha do personal, treino do aluno) ----------
+   Tudo o que chega do banco passa por aqui antes de ir para a tela: tipos certos, tamanhos limitados,
+   ids só com letras e números e links só http(s). Assim um registro adulterado pela API não vira código na tela de outra pessoa. */
+const safeHttp = u => { try { const x = new URL(String(u == null ? '' : u).trim()); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch (e) { return ''; } };
+const limpaId = (v, max = 40) => String(v == null ? '' : v).replace(/[^A-Za-z0-9_-]/g, '').slice(0, max);
+const txt = (v, max) => String(v == null ? '' : v).slice(0, max);
+const intEntre = (v, min, max) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : null; };
+const numOuNulo = v => { if (v == null || v === '') return null; const n = typeof v === 'string' ? Number(v.replace(',', '.')) : Number(v); return Number.isFinite(n) ? n : null; };
+const idNovo = () => 'x' + Math.random().toString(36).slice(2, 12);
+const MIDIA_PATH = /^[A-Za-z0-9_-]{1,64}\/[A-Za-z0-9_-][A-Za-z0-9._-]{0,119}$/;
+function limpaMidia(ms) {
+  if (!Array.isArray(ms)) return undefined;
+  const r = ms.slice(0, 24).filter(m => m && (m.t === 'img' || m.t === 'vid') && MIDIA_PATH.test(String(m.p || ''))).map(m => {
+    const o = { id: limpaId(m.id, 64) || idNovo(), t: m.t, p: m.p };
+    const w = intEntre(m.w, 0, 10000), h = intEntre(m.h, 0, 10000), d = intEntre(m.d, 0, 3600);
+    if (w && h) { o.w = w; o.h = h; }
+    if (m.t === 'vid') { if (MIDIA_PATH.test(String(m.poster || ''))) o.poster = m.poster; if (d) o.d = d; }
+    return o;
+  });
+  return r.length ? r : undefined;
+}
+function limpaSess(s) {
+  s = Object.assign({}, s);
+  s.id = String(s.id == null ? '' : s.id).slice(0, 120);
+  s.treino = limpaId(s.treino, 4);
+  s.data = /^\d{4}-\d{2}-\d{2}$/.test(String(s.data)) ? s.data : '1970-01-01';
+  if (s.duracaoMin != null) { const v = intEntre(s.duracaoMin, 0, 1440); if (v == null) delete s.duracaoMin; else s.duracaoMin = v; }
+  for (const k of ['criadoEm', 'atualizadoEm']) { if (s[k] != null) { const v = Number(s[k]); if (Number.isFinite(v)) s[k] = v; else delete s[k]; } }
+  if (s.nota != null) s.nota = txt(s.nota, 2000);
+  const itens = {}, nomes = {};
+  if (s.itens && typeof s.itens === 'object') {
+    for (const [k, it] of Object.entries(s.itens).slice(0, 80)) {
+      if (!it || typeof it !== 'object') continue;
+      const o = { carga: numOuNulo(it.carga), feitas: intEntre(it.feitas, 0, 50) || 0, total: intEntre(it.total, 0, 50) || 0, obs: txt(it.obs, 500) };
+      if (Array.isArray(it.cargas)) o.cargas = it.cargas.slice(0, 50).map(numOuNulo);
+      if (Array.isArray(it.reps)) o.reps = it.reps.slice(0, 50).map(v => v == null || v === '' ? null : intEntre(v, 0, 999));
+      if (Array.isArray(it.ok)) o.ok = it.ok.slice(0, 50).map(Boolean);
+      itens[limpaId(k, 64)] = o;
+    }
+  }
+  if (s.nomes && typeof s.nomes === 'object') for (const [k, v] of Object.entries(s.nomes).slice(0, 80)) nomes[limpaId(k, 64)] = txt(v, 120);
+  s.itens = itens; s.nomes = nomes;
+  return s;
+}
 function normalizePlan(p) {
   if (!validPlan(p)) return defaultPlan();
   p = clone(p);
   const legacy = p.seriesPadrao == null;
   p.seriesPadrao = Math.max(1, Math.min(12, parseInt(legacy ? 3 : p.seriesPadrao, 10) || 3));
   p.metaSemanal = Math.max(1, Math.min(7, parseInt(p.metaSemanal, 10) || 4));
+  p.treinos = p.treinos.slice(0, 12);
   for (const t of p.treinos) {
-    t.exercicios = t.exercicios.filter(e => e && e.id);
+    t.id = limpaId(t.id, 4) || 'X';
+    t.nome = txt(t.nome, 80);
+    t.exercicios = t.exercicios.filter(e => e && e.id).slice(0, 60);
     for (const e of t.exercicios) {
+      e.id = limpaId(e.id, 64) || idNovo();
+      e.nome = txt(e.nome, 120);
+      if (e.obs != null) e.obs = txt(e.obs, 600);
+      if (e.ordem != null) e.ordem = txt(e.ordem, 8);
+      if (e.unidade != null && !['kg', 's', 'reps'].includes(e.unidade)) delete e.unidade;
+      if (e.video != null) { const u = safeHttp(e.video); if (u) e.video = u.slice(0, 600); else delete e.video; }
+      if (e.midia != null) { const m = limpaMidia(e.midia); if (m) e.midia = m; else delete e.midia; }
       if (e.reps == null) {
         const m = String(e.prescricao || '').match(/^\s*(\d+)\s*[×xX]\s*(.*)$/);
         e.reps = m ? m[2].trim() : String(e.prescricao || '').trim();
@@ -679,6 +750,7 @@ function normalizePlan(p) {
       delete e.prescricao;
       if (legacy && +e.series === 4) e.series = null;
       if (e.series != null) { const v = parseInt(e.series, 10); e.series = Number.isFinite(v) ? Math.max(0, Math.min(12, v)) : null; }
+      e.reps = txt(e.reps, 40);
     }
   }
   p.versao = 2;
@@ -813,7 +885,7 @@ function prSet() {
   }
   return out;
 }
-const fmtDur = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${pad2(m % 60)} min`;
+const fmtDur = v => { const m = Math.max(0, Math.round(Number(v)) || 0); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${pad2(m % 60)} min`; };
 function fmtElapsed(d) { if (d.sid) return 'editando'; const m = Math.max(0, Math.floor((Date.now() - (d.inicio || d.criadoEm || Date.now())) / 60000)); return fmtDur(m) + ' de treino'; }
 const corpoSorted = () => state.corpo.slice().sort((a, b) => a.data < b.data ? -1 : a.data > b.data ? 1 : 0);
 const corpoPts = () => corpoSorted().map(x => ({ data: x.data, v: x.kg }));
@@ -1123,7 +1195,7 @@ function viewHistorico() {
         ${ids.length ? `<div class="tscroll"><table class="t"><thead><tr><th>Exercício</th><th class="n">Carga</th><th class="n">Séries</th></tr></thead><tbody>${ids.map(id => {
           const it = s.itens[id], fx = findEx(id);
           const nome = fx ? fx.e.nome : ((s.nomes && s.nomes[id]) || 'Exercício removido');
-          return `<tr><td>${esc(nome)}${prs.has(s.id + '|' + id) ? '<span class="pill">Recorde</span>' : ''}${it.obs ? `<div class="obs">${esc(it.obs)}</div>` : ''}</td><td class="n">${esc(fmtCarga(it.carga, fx ? fx.e.unidade : 'kg'))}${Array.isArray(it.cargas) ? `<div class="obs">${esc(fmtSets(it.cargas))}</div>` : ''}</td><td class="n">${it.feitas || 0}/${it.total || Math.max(it.feitas || 0, fx ? nSeries(fx.e) : 0)}${Array.isArray(it.reps) ? `<div class="obs">${esc(fmtReps(it.reps))} reps</div>` : ''}</td></tr>`;
+          return `<tr><td>${esc(nome)}${prs.has(s.id + '|' + id) ? '<span class="pill">Recorde</span>' : ''}${it.obs ? `<div class="obs">${esc(it.obs)}</div>` : ''}</td><td class="n">${esc(fmtCarga(it.carga, fx ? fx.e.unidade : 'kg'))}${Array.isArray(it.cargas) ? `<div class="obs">${esc(fmtSets(it.cargas))}</div>` : ''}</td><td class="n">${Number(it.feitas) || 0}/${Number(it.total) || Math.max(Number(it.feitas) || 0, fx ? nSeries(fx.e) : 0)}${Array.isArray(it.reps) ? `<div class="obs">${esc(fmtReps(it.reps))} reps</div>` : ''}</td></tr>`;
         }).join('')}</tbody></table></div>` : '<p class="muted small">Sem cargas registradas.</p>'}
         ${s.nota ? `<p class="small"><b>Anotação:</b> ${esc(s.nota)}</p>` : ''}
         ${canLog() ? `<div class="row gap"><button type="button" class="btn sm" data-action="edit-sess" data-id="${esc(s.id)}">Editar</button><button type="button" class="btn sm danger" data-action="del-sess" data-id="${esc(s.id)}">Excluir</button></div>` : ''}
@@ -1209,7 +1281,7 @@ function viewCargas() {
   ${exportUI}`;
   if (pts.length) {
     html += `<h3 class="sec">Registros</h3><div class="card tscroll"><table class="t"><thead><tr><th>Data</th><th class="n">Carga</th><th class="n">Séries</th><th>Obs.</th></tr></thead><tbody>${pts.slice().reverse().map(p =>
-      `<tr><td>${esc(fmtDMY(p.data))}${prs.has(p.sid + '|' + e.id) ? '<span class="pill">Recorde</span>' : ''}</td><td class="n">${esc(fmtCarga(p.v, e.unidade))}${p.cargas ? `<div class="obs">${esc(fmtSets(p.cargas))}</div>` : ''}</td><td class="n">${p.feitas}/${p.total || Math.max(p.feitas, nSeries(e))}${p.reps ? `<div class="obs">${esc(fmtReps(p.reps))} reps</div>` : ''}</td><td class="muted">${esc(p.obs)}</td></tr>`).join('')}</tbody></table></div>`;
+      `<tr><td>${esc(fmtDMY(p.data))}${prs.has(p.sid + '|' + e.id) ? '<span class="pill">Recorde</span>' : ''}</td><td class="n">${esc(fmtCarga(p.v, e.unidade))}${p.cargas ? `<div class="obs">${esc(fmtSets(p.cargas))}</div>` : ''}</td><td class="n">${Number(p.feitas) || 0}/${Number(p.total) || Math.max(Number(p.feitas) || 0, nSeries(e))}${p.reps ? `<div class="obs">${esc(fmtReps(p.reps))} reps</div>` : ''}</td><td class="muted">${esc(p.obs)}</td></tr>`).join('')}</tbody></table></div>`;
   }
   html += `<h3 class="sec">Resumo do Treino ${esc(tid)}</h3><div class="stack" style="${tv(tid)}">${exs.map(x => {
     const p = seriesOf(x.id), s = statsOf(p);
@@ -1595,7 +1667,7 @@ const pushDisponivel = () => !!VAPID && isCloud() && !!state.user;
 const pushAtivo = () => notifState() === 'granted' && !!LS.get('push:ep', null);
 const pushOn = () => pushDisponivel() && state.settings.aviso === 'push' && pushAtivo();
 const restPush = { id: null, infoEnd: 0 };
-const APP_VERSION = 'axis-v16';
+const APP_VERSION = 'axis-v17';
 let swCheckAt = 0;
 function swAtualizar() {
   if (!('serviceWorker' in navigator) || Date.now() - swCheckAt < 5 * 60e3) return;
@@ -1707,7 +1779,7 @@ const ATALHO = 'Descanso AXIS';
 const descansoRelogio = () => state.settings.descansoModo === 'relogio';
 function abrirRelogio(seg) {
   const url = `shortcuts://run-shortcut?name=${encodeURIComponent(ATALHO)}&input=text&text=${Math.max(1, Math.round(seg))}`;
-  if (window.AXIS_TEST_API) { window.__atalho = url; return; }
+  if (TEST_API) { window.__atalho = url; return; }
   try { window.location.href = url; } catch (e) { /* sem Atalhos */ }
 }
 function relogioCard() {
@@ -2059,9 +2131,9 @@ async function openVideo(exId) {
   } else if (yt) {
     player = `<div class="vframe${yt.tall ? ' tall' : ''}"><iframe src="https://www.youtube-nocookie.com/embed/${yt.id}?playsinline=1&rel=0" title="Vídeo de execução: ${esc(e.nome)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
       ${navigator.onLine === false ? '<p class="small muted">Sem internet agora: o vídeo do YouTube só carrega com conexão.</p>' : ''}
-      <a class="small" href="${esc(e.video)}" target="_blank" rel="noopener">Abrir no YouTube</a>`;
+      <a class="small" href="${esc(safeHttp(e.video))}" target="_blank" rel="noopener noreferrer">Abrir no YouTube</a>`;
   } else if (e.video) {
-    player = `<a class="btn primary" href="${esc(e.video)}" target="_blank" rel="noopener">${PLAY} Abrir vídeo</a><p class="small muted">Esse link abre fora do app.</p>`;
+    if (safeHttp(e.video)) player = `<a class="btn primary" href="${esc(safeHttp(e.video))}" target="_blank" rel="noopener noreferrer">${PLAY} Abrir vídeo</a><p class="small muted">Esse link abre fora do app.</p>`;
   } else {
     player = `<p class="muted">Nenhum vídeo salvo para este exercício ainda. Busque um no YouTube e cole o link aqui, ou grave o professor mostrando a execução.</p>`;
   }
@@ -2270,7 +2342,8 @@ async function midiaEnviar(files, exId) {
 function galeriaHtml(e, own, vmUrl) {
   const ms = midiaDe(e), sl = [];
   ms.forEach((m, i) => {
-    const r = m.w && m.h ? ` style="aspect-ratio:${m.w} / ${m.h}"` : '';
+    const mw = intEntre(m.w, 1, 10000), mh = intEntre(m.h, 1, 10000);
+    const r = mw && mh ? ` style="aspect-ratio:${mw} / ${mh}"` : '';
     if (m.t === 'img') sl.push(`<figure class="mslide"><img data-mp="${esc(m.p)}" alt="${esc(e.nome)}, foto ${i + 1}"${r} decoding="async"></figure>`);
     else sl.push(`<figure class="mslide"><video data-mp="${esc(m.p)}"${m.poster ? ` data-mpp="${esc(m.poster)}"` : ''} controls playsinline preload="metadata"${r} aria-label="${esc(e.nome)}, vídeo"></video></figure>`);
   });
@@ -2278,7 +2351,7 @@ function galeriaHtml(e, own, vmUrl) {
   const yt = e.video ? ytInfo(e.video) : null, ig = !yt && e.video ? igInfo(e.video) : null;
   if (yt) sl.push(`<figure class="mslide"><div class="vframe${yt.tall ? ' tall' : ''}"><iframe src="https://www.youtube-nocookie.com/embed/${yt.id}?playsinline=1&rel=0" title="Vídeo de execução: ${esc(e.nome)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="lazy"></iframe></div></figure>`);
   else if (ig) sl.push(`<figure class="mslide"><div class="vframe ig"><iframe src="https://www.instagram.com/p/${ig.id}/embed/" title="Vídeo de execução: ${esc(e.nome)}" allow="autoplay; encrypted-media; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe></div></figure>`);
-  else if (e.video) sl.push(`<figure class="mslide mlink"><a class="btn primary" href="${esc(e.video)}" target="_blank" rel="noopener">${PLAY} Abrir vídeo</a><figcaption>Esse link abre fora do app</figcaption></figure>`);
+  else if (safeHttp(e.video)) sl.push(`<figure class="mslide mlink"><a class="btn primary" href="${esc(safeHttp(e.video))}" target="_blank" rel="noopener noreferrer">${PLAY} Abrir vídeo</a><figcaption>Esse link abre fora do app</figcaption></figure>`);
   if (!sl.length) return '';
   const nav = sl.length > 1 ? `<div class="mnav"><button type="button" class="mseta" data-action="g-prev" aria-label="Anterior">‹</button><span class="mcount" aria-live="polite">1 de ${sl.length}</span><button type="button" class="mseta" data-action="g-next" aria-label="Próximo">›</button></div>` : '';
   return `<div class="mgal" tabindex="0" aria-label="Fotos e vídeos de ${esc(e.nome)}">${sl.join('')}</div>${nav}`;
@@ -2342,7 +2415,7 @@ function comoFazerHtml(fx, own) {
 
 /* ---------- Nuvem: login, sincronização e os dois ambientes ---------- */
 const CFG = window.AXIS_CONFIG || {};
-const CLOUD_ON = !!(window.AXIS_TEST_API || (CFG.supabaseUrl && CFG.supabaseKey && window.supabase));
+const CLOUD_ON = !!(TEST_API || (CFG.supabaseUrl && CFG.supabaseKey && window.supabase));
 const APP_URL = location.origin + location.pathname;
 let sb = null;
 const isCloud = () => state.mode === 'cloud';
@@ -2356,7 +2429,8 @@ function errText(e) {
   if (/Invalid login credentials/i.test(m)) return 'E-mail, usuário ou senha incorretos.';
   if (/Email not confirmed/i.test(m)) return 'Confirme seu e-mail antes de entrar (veja a caixa de entrada).';
   if (/already registered|already been registered/i.test(m)) return 'Já existe uma conta com esse e-mail. Use "Entrar".';
-  if (/Password should be at least/i.test(m)) return 'A senha precisa ter pelo menos 6 caracteres.';
+  if (/Password should be at least|weak.?password|pwned|known to be weak/i.test(m)) return 'Senha fraca ou já vazada em outro site. Use uma senha com pelo menos 8 caracteres, misturando letras e números.';
+  if (/reauthenticat/i.test(m)) return 'Por segurança, saia e entre de novo antes de trocar a senha.';
   if (/rate limit/i.test(m)) return 'Muitas tentativas seguidas. Espere alguns minutos e tente de novo.';
   if (isNetErr(e)) return 'Sem conexão com a internet.';
   return m || 'Algo deu errado. Tente de novo.';
@@ -2367,7 +2441,7 @@ function isNetErr(e) {
   return /Failed to fetch|NetworkError|Load failed|network|fetch failed|timed? ?out/i.test(m) || (e && e.status === 0);
 }
 
-const api = window.AXIS_TEST_API || {
+const api = TEST_API || {
   getSession: async () => (await sb.auth.getSession()).data.session,
   onAuth: cb => sb.auth.onAuthStateChange(cb),
   signIn: async (email, password) => must(await sb.auth.signInWithPassword({ email, password })),
@@ -2382,7 +2456,7 @@ const api = window.AXIS_TEST_API || {
   criarAluno: async row => must(await sb.from('alunos').insert(row).select().single()),
   atualizarAluno: async (id, patch) => must(await sb.from('alunos').update(patch).eq('id', id).select().single()),
   apagarAluno: async id => must(await sb.from('alunos').delete().eq('id', id)),
-  usarConvite: async codigo => must(await sb.rpc('usar_convite', { codigo })),
+  usarConvite: async codigo => { const r = must(await sb.rpc('usar_convite', { codigo })); if (!r || !r.id) throw new Error('Código de convite não encontrado. Confira e tente de novo.'); return r; },
   dadosAluno: async id => {
     const [f, s, c, a, m, g] = await Promise.all([
       sb.from('fichas').select('plano, atualizado_em').eq('aluno_id', id).maybeSingle(),
@@ -2414,6 +2488,7 @@ const api = window.AXIS_TEST_API || {
   apagarFotos: async paths => must(await sb.storage.from('avaliacoes').remove(paths)),
   linkCalendario: async novo => must(await sb.rpc('link_calendario', { p_novo: !!novo })),
   adminPainel: async () => must(await sb.rpc('admin_painel')),
+  adminAcessos: async () => must(await sb.rpc('admin_acessos', { p_dias: 30 })),
   adminAddPersonal: async (email, nome) => must(await sb.rpc('admin_add_personal', { p_email: email, p_nome: nome })),
   adminStatusPersonal: async (email, ativo) => must(await sb.rpc('admin_status_personal', { p_email: email, p_ativo: ativo })),
   adminRemoverConvite: async email => must(await sb.rpc('admin_remover_convite', { p_email: email })),
@@ -2502,7 +2577,7 @@ function overlay(t, alunoId, rows) {
   }
   return out;
 }
-const rowToSess = r => Object.assign({}, r.dados || {}, { id: r.id, data: r.data, treino: r.treino });
+const rowToSess = r => limpaSess(Object.assign({}, r.dados || {}, { id: r.id, data: r.data, treino: r.treino }));
 const sessRow = (s, alunoId) => ({ id: s.id, aluno_id: alunoId, data: s.data, treino: s.treino, dados: s });
 
 async function pull(alunoId) {
@@ -2582,7 +2657,7 @@ function viewLogin() {
     <form id="auth-form" class="card stack" novalidate>
       ${signup ? '<label class="field" for="au-nome"><span>Seu nome</span><input class="input" id="au-nome" autocomplete="name" required></label>' : ''}
       <label class="field" for="au-email"><span>${signup ? 'E-mail' : 'E-mail ou usuário'}</span><input class="input" id="au-email" type="${signup ? 'email' : 'text'}" inputmode="email" autocomplete="${signup ? 'email' : 'username'}" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
-      <label class="field" for="au-senha"><span>Senha${signup ? ' (mínimo 6 caracteres)' : ''}</span><input class="input" id="au-senha" type="password" autocomplete="${signup ? 'new-password' : 'current-password'}" minlength="6" required></label>
+      <label class="field" for="au-senha"><span>Senha${signup ? ' (mínimo 8 caracteres)' : ''}</span><input class="input" id="au-senha" type="password" autocomplete="${signup ? 'new-password' : 'current-password'}" minlength="${signup ? 8 : 6}" maxlength="72" required></label>
       ${signup ? `<label class="field" for="au-conv"><span>Código de convite do personal</span><input class="input" id="au-conv" autocomplete="off" autocapitalize="characters" value="${esc(conv || '')}" placeholder="Ex.: 7F3K9QXZ"></label>` : ''}
       <button type="submit" class="btn primary big block" id="au-go">${signup ? 'Criar conta' : 'Entrar'}</button>
       ${!signup ? '<button type="button" class="btn ghost" data-action="forgot">Esqueci minha senha</button>' : ''}
@@ -2615,7 +2690,7 @@ function grabConvite() {
 }
 async function bootCloud() {
   state.mode = 'cloud';
-  if (!window.AXIS_TEST_API) {
+  if (!TEST_API) {
     try { sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'axis-auth' } }); }
     catch (e) { state.mode = 'local'; render(); initStore(); return; }
   }
@@ -2675,7 +2750,7 @@ async function afterLogin(user) {
 }
 async function askNewPassword() {
   const m = openSheet(`<form id="pw-form" class="stack"><h3>Nova senha</h3><p class="small muted">${state.role === 'admin' ? 'A conta de administrador é compartilhada: avise a nova senha para quem precisa do acesso.' : 'Digite a nova senha da sua conta.'}</p>
-    <label class="field" for="pw-new"><span>Nova senha (mínimo 6 caracteres)</span><input class="input" id="pw-new" type="password" autocomplete="new-password" minlength="6"></label>
+    <label class="field" for="pw-new"><span>Nova senha (mínimo 8 caracteres)</span><input class="input" id="pw-new" type="password" autocomplete="new-password" minlength="8" maxlength="72"></label>
     <div class="row gap end"><button type="button" class="btn" data-action="sheet-close">Cancelar</button><button type="submit" class="btn primary">Salvar senha</button></div></form>`);
   return m;
 }
@@ -2961,10 +3036,42 @@ function viewAdmin() {
   html += `<p class="small muted" style="margin-top:10px">Atualizado ${esc(fmtQuando(d.gerado_em))}.</p><button type="button" class="btn ghost block" data-action="refresh" style="margin-top:6px">Atualizar</button>`;
   return html;
 }
+// Acessos (logins) registrados pelo banco: suspeitos dos últimos 30 dias e os 20 mais recentes
+function resumoUA(ua) {
+  ua = String(ua || '');
+  const so = /iPhone|iPad/.test(ua) ? 'iPhone/iPad' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac OS X|Macintosh/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : '';
+  const nav = /Edg\//.test(ua) ? 'Edge' : /CriOS|Chrome\//.test(ua) ? 'Chrome' : /FxiOS|Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : '';
+  return [so, nav].filter(Boolean).join(' · ') || (ua ? ua.slice(0, 40) : 'aparelho desconhecido');
+}
+function acessosCard() {
+  const d = state.admAcessos;
+  if (d === undefined) {
+    state.admAcessos = null;
+    api.adminAcessos().then(r => { state.admAcessos = r || { suspeitos: [], recentes: [] }; }).catch(() => { state.admAcessos = { erro: true }; }).then(() => { if (state.view === 'conta') renderView(); });
+  }
+  if (!d) return '<div class="card small muted">Carregando os acessos…</div>';
+  if (d.erro) return '<div class="card small muted">Não consegui carregar os acessos agora. Confira a internet e abra de novo.</div>';
+  const linha = a => `<li class="acc${a.suspeito ? ' sus' : ''}"><div class="row between gap"><b class="min0">${esc(exibirLogin(a.email || 'conta apagada'))}</b><span class="small muted">${esc(a.papel || '')}</span></div>
+    <div class="small muted">${esc(fmtQuando(a.em))} · ${esc(resumoUA(a.ua))} · IP ${esc(a.ip || '?')}</div>${a.suspeito ? `<div class="small sus-m">${esc(a.suspeito)}</div>` : ''}</li>`;
+  const sus = d.suspeitos || [], rec = d.recentes || [];
+  return `<div class="card stack">
+    ${sus.length ? `<p class="small"><b>${sus.length} ${sus.length === 1 ? 'acesso suspeito' : 'acessos suspeitos'}</b> nos últimos 30 dias.</p><ul class="acclist">${sus.slice(0, 10).map(linha).join('')}</ul>` : '<p class="small">Nenhum acesso suspeito nos últimos 30 dias.</p>'}
+    <details><summary class="small">Últimos ${rec.length} acessos</summary><ul class="acclist">${rec.map(linha).join('')}</ul></details>
+    <p class="small muted">Suspeito: personal ou admin entrando de aparelho e rede nunca vistos, 5 logins seguidos da mesma conta em 15 minutos, ou o mesmo IP entrando em 3 contas. Os registros ficam 90 dias.</p>
+    <button type="button" class="btn sm" data-action="adm-acessos" style="align-self:flex-start">Atualizar</button>
+  </div>`;
+}
+function alertaPushCard() {
+  if (!pushDisponivel()) return '';
+  return pushAtivo() ? '<p class="small muted" style="margin:8px 2px 0">Os alertas de segurança chegam como notificação neste celular.</p>'
+    : '<div class="card stack" style="margin-top:8px"><p class="small">Receba uma notificação quando houver acesso suspeito.</p><button type="button" class="btn sm primary" data-action="push-ativar" style="align-self:flex-start">Receber alertas neste celular</button></div>';
+}
 function viewAdminConta() {
   return `<div style="margin-bottom:12px"><div class="kicker" style="color:var(--gold)">Administrador</div><h2 class="dtitle">Conta</h2></div>
     ${contaCard()}
     ${state.user && ehUsuario(state.user.email) ? '<div class="card note small" style="margin-top:12px">Esta conta é compartilhada: quem tiver o usuário e a senha entra como administrador. Quando alguém não precisar mais do acesso, use <b>Trocar senha</b> e avise a nova senha a quem continua.</div>' : ''}
+    <h3 class="sec">Segurança · acessos</h3>
+    ${acessosCard()}${alertaPushCard()}
     <h3 class="sec">Como cadastrar um personal</h3>
     <div class="card small stack"><p>1. Em <b>Personais</b>, toque em <b>+ Novo personal</b> e informe o nome e o e-mail.</p><p>2. Envie o convite pelo WhatsApp. O personal cria a conta com esse e-mail e já entra como personal.</p><p>3. Se a pessoa já tinha conta no app, ela vira personal na hora (basta abrir o app de novo).</p><p>Bloquear tira o acesso do personal aos alunos, sem apagar nada. Os alunos continuam usando o app.</p></div>`;
 }
@@ -2981,6 +3088,7 @@ async function adminNovoSubmit() {
   } catch (e) { toast(errText(e)); if (btn) btn.disabled = false; }
 }
 const adminActions = {
+  'adm-acessos': () => { state.admAcessos = undefined; renderView(); },
   'adm-open': b => { state.admOpen = state.admOpen === b.dataset.email ? null : b.dataset.email; renderView(); },
   'adm-novo': () => {
     openSheet(`<form id="np-form" class="stack" novalidate>
@@ -3352,7 +3460,7 @@ async function authSubmit() {
   const email = signup ? (/\S+@\S+\.\S+/.test(bruto) ? bruto : null) : loginEmail(bruto);
   if (!email) { toast(signup ? 'Digite um e-mail válido.' : bruto ? 'Confira o e-mail ou o usuário.' : 'Digite seu e-mail ou usuário.'); $('#au-email').focus(); return; }
   if (signup && ehUsuario(email)) { toast('Use o seu e-mail para criar a conta.'); $('#au-email').focus(); return; }
-  if (senha.length < 6) { toast('A senha precisa ter pelo menos 6 caracteres.'); $('#au-senha').focus(); return; }
+  if (senha.length < (signup ? 8 : 6)) { toast(`A senha precisa ter pelo menos ${signup ? 8 : 6} caracteres.`); $('#au-senha').focus(); return; }
   const btn = $('#au-go'); btn.disabled = true; btn.textContent = 'Aguarde…';
   try {
     if (signup) {
@@ -3390,7 +3498,7 @@ document.addEventListener('submit', async e => {
   }
   if (f.id === 'pw-form') {
     const pw = $('#pw-new').value || '';
-    if (pw.length < 6) { toast('A senha precisa ter pelo menos 6 caracteres.'); return; }
+    if (pw.length < 8) { toast('A senha precisa ter pelo menos 8 caracteres.'); return; }
     try { await api.updatePassword(pw); closeSheet(); toast('Senha alterada'); } catch (err) { toast(errText(err)); }
     return;
   }
@@ -3881,7 +3989,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 
 ntfyCancel();
 VDB.keys().then(ks => { if (ks && ks.length) { state.vids = new Set(ks); render(); } }).catch(() => {});
-if (window.AXIS_TEST_API) window.__axis = { state, timer, startTimer, stopTimer };
+if (TEST_API) window.__axis = { state, timer, startTimer, stopTimer };
 swAtualizar();
 if (CLOUD_ON) { bootCloud(); initStore(); }
 else {

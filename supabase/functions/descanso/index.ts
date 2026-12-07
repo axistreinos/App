@@ -33,15 +33,16 @@ async function disparar(b: { chave?: ChaveVapid; avisos?: Aviso[] }) {
       // Formato "Declarative Web Push" (iOS 18.4+): o próprio sistema mostra a notificação,
       // mesmo se o service worker não rodar. Os campos de cima servem para o service worker de versões antigas.
       const info = a.tag === 'descanso-info';
+      const destino = a.tag === 'seguranca' ? '#conta' : '#treino';
       const dados = {
         web_push: 8030,
         notification: {
-          title: a.titulo, body: a.corpo, navigate: APP + '#treino', lang: 'pt-BR', dir: 'ltr',
+          title: a.titulo, body: a.corpo, navigate: APP + destino, lang: 'pt-BR', dir: 'ltr',
           tag: a.tag, silent: info, data: { id: a.id, tag: a.tag },
           // mutable: o service worker também recebe (confirma o recebimento); se ele falhar, o sistema mostra esta mesma
           mutable: true,
         },
-        titulo: a.titulo, corpo: a.corpo, tag: a.tag, id: a.id, url: './#treino',
+        titulo: a.titulo, corpo: a.corpo, tag: a.tag, id: a.id, url: './' + destino,
       };
       const st = await enviar(s, dados, chave, CONTATO, {
         ttl: info ? 60 : a.tag === 'descanso' ? 90 : 300, topic: a.tag, urgencia: 'high',
@@ -89,8 +90,14 @@ function registrar(b: Record<string, unknown>) {
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
   if (req.method !== 'POST') return json({ ok: false }, 405);
+  // Corpo grande demais não é nosso (o maior lote do banco tem ~100 avisos): corta antes de ler
+  if (Number(req.headers.get('content-length') || 0) > 262144) return json({ ok: false }, 413);
   let b: Record<string, unknown>;
-  try { b = JSON.parse(await req.text()); } catch { return json({ ok: false }, 400); }
+  let texto = '';
+  try { texto = await req.text(); } catch { return json({ ok: false }, 400); }
+  if (texto.length > 262144) return json({ ok: false }, 413);
+  try { b = JSON.parse(texto); } catch { return json({ ok: false }, 400); }
+  if (!b || typeof b !== 'object') return json({ ok: false }, 400);
   if (b.acao === 'disparar') return disparar(b);
   if (b.acao === 'agendar') return agendar(b);
   if (b.acao === 'recebido' || b.acao === 'diag') return registrar(b);

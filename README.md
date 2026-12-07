@@ -59,7 +59,15 @@ Cada aluno pode ter dias e horário de treino (definidos por ele ou pelo persona
 
 Em **Ajustes deste celular → Onde contar o descanso**, a opção "No app Relógio do iPhone" faz o app abrir o atalho **Descanso AXIS** (criado uma vez no app Atalhos, com a ação "Iniciar Timer"), que liga o timer do Relógio com o tempo do descanso. O timer aparece na tela bloqueada e toca o alarme do Relógio.
 
-Os arquivos SQL rodam nesta ordem: `schema.sql`, `avisos.sql`, `admin.sql`, `calendario.sql`, `midia.sql`.
+Os arquivos SQL rodam nesta ordem: `schema.sql`, `avisos.sql`, `admin.sql`, `calendario.sql`, `midia.sql`, `seguranca.sql`.
+
+### Segurança
+
+- **Banco:** toda tabela tem regras de acesso (RLS); visitante sem login não lê nada; limites de tamanho em tudo o que o usuário grava; código de convite com no máximo 10 erros por hora; papel de personal ou admin só vale com o e-mail confirmado (`seguranca.sql`).
+- **Acessos:** cada login fica registrado por 90 dias (`acessos`). Personal ou admin entrando de aparelho e rede novos, muitos logins seguidos ou o mesmo IP em várias contas viram alerta para o administrador (notificação e cartão em **Conta → Segurança**).
+- **Tela:** política de conteúdo (CSP) no `index.html` só deixa rodar o script do próprio app e só conversa com o Supabase; o app não abre dentro de moldura de outro site; dados de outras contas são limpos antes de aparecer na tela.
+- **Depois de mudar o script do `index.html`**, rode `python3 tools/atualizar-csp.py` (recalcula o hash do CSP; sem isso o navegador bloqueia o app).
+- **No painel do Supabase:** manter "Confirm email" ligado, senha mínima de 8 caracteres, expiração de e-mail de 1 hora (padrão) e revisar os limites em Authentication → Rate Limits.
 
 Configuração no painel do Supabase: **Authentication → URL Configuration → Site URL** = `https://mpalu03.github.io/meus-treinos/`.
 
@@ -76,6 +84,8 @@ Configuração no painel do Supabase: **Authentication → URL Configuration →
 | `supabase/admin.sql` | Conta de administrador, cadastro e bloqueio de personais |
 | `supabase/calendario.sql` | Dias de treino e link secreto do calendário |
 | `supabase/midia.sql` | Fotos e vídeos dos exercícios: bucket privado e quem pode ver |
+| `supabase/seguranca.sql` | Reforço de segurança: permissões, limites, convite, acessos e alertas |
+| `tools/atualizar-csp.py` | Recalcula o hash do CSP depois de mudar o script do app |
 | `supabase/functions/calendario/` | Gera o calendário (.ics) para iPhone, Google Agenda e Outlook |
 | `supabase/functions/descanso/` | Função que envia as notificações (Web Push, sem dependências) |
 | `vendor/supabase-2.118.0.js` | supabase-js 2.118.0 (login e banco) |

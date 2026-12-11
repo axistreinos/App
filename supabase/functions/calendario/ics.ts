@@ -10,7 +10,7 @@ export type Aluno = {
 };
 export type Feed = { nome: string; papel: string; hoje: string; alunos: Aluno[] };
 
-const APP = 'https://mpalu03.github.io/meus-treinos/';
+const APP = 'https://axistreinos.github.io/App/';
 const TZ = 'America/Sao_Paulo';
 const SEMANAS = 8;
 const te = new TextEncoder();

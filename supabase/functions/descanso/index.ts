@@ -4,9 +4,9 @@ import { chaveConfere, enviar, type ChaveVapid, type Inscricao } from './webpush
 
 // Chave pública de envio (a privada fica só no Vault do banco e chega junto com cada lote)
 const PUB = { x: '16-ZdyoTtiNuwoIW-Yjow6JlBtkBztmHChxPp7pty5g', y: '3ci2kZwy5VzuMAVGFSns1v4eD_VkZwwGK5_J886MP-A' };
-const CONTATO = 'https://mpalu03.github.io/meus-treinos/';
+const CONTATO = 'https://axistreinos.github.io/App/';
 const APP = CONTATO;
-const ORIGEM = 'https://mpalu03.github.io';
+const ORIGEM = 'https://axistreinos.github.io';
 const CHAVE_APP = 'sb_publishable_VgJ5ctbzboJu8qXTYZnWCQ_8ZvKqVIC';
 const SERVICOS = /^https:\/\/(fcm\.googleapis\.com|android\.googleapis\.com|updates\.push\.services\.mozilla\.com|push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9-]+\.notify\.windows\.com)\//;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

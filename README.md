@@ -5,7 +5,7 @@ App de treino para celular (PWA) com dois ambientes:
 - **Personal:** lista de alunos, ficha de cada um, treinos registrados, evolução, avaliação física (medidas e fotos), recados e convite por link.
 - **Aluno:** ficha montada pelo personal, registro de carga por série, cronômetro de descanso com aviso, fotos e vídeos de cada exercício ("Como fazer"), calendário, recordes, peso corporal, evolução em PDF comentários nos treinos, repetições feitas em cada série, dias de treino no calendário do celular e descanso pelo app Relógio do iPhone.
 
-Acesse: https://mpalu03.github.io/meus-treinos/
+Acesse: https://axistreinos.github.io/App/
 
 ## Instalar na tela inicial
 
@@ -77,7 +77,7 @@ Os modelos de confirmação de cadastro, nova senha e troca de e-mail estão em 
 - **Depois de mudar o script do `index.html`**, rode `python3 tools/atualizar-csp.py` (recalcula o hash do CSP; sem isso o navegador bloqueia o app).
 - **No painel do Supabase:** manter "Confirm email" ligado, senha mínima de 8 caracteres, expiração de e-mail de 1 hora (padrão) e revisar os limites em Authentication → Rate Limits.
 
-Configuração no painel do Supabase: **Authentication → URL Configuration → Site URL** = `https://mpalu03.github.io/meus-treinos/`.
+Configuração no painel do Supabase: **Authentication → URL Configuration → Site URL** = `https://axistreinos.github.io/App/`.
 
 ## Estrutura
 
